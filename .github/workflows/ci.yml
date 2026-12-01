@@ -36,6 +36,9 @@ jobs:
         with:
           repository: syntaxless/virtual-dyno
           path: virtual-dyno
+          fetch-depth: 0
+      - name: Bundled dyno and colors match the dyno
+        run: python tools/check_drift.py virtual-dyno
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - name: App output loads in the Virtual Dyno
         run: python tools/check_dyno.py virtual-dyno

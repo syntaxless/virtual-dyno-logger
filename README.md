@@ -119,7 +119,10 @@ lossPct pedPct rpmPerMph`). It syncs on sign-in, when the app comes to the front
 an edit, and never while a run records. Cars made here start private on the Dragon Drive profile.
 
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
-`App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
+`App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from). Never edit the copy by hand:
+`python tools/check_drift.py ../virtual-dyno` (run in CI) fails if it differs from the dyno at that commit, if it
+lacks a function the app calls, or if a color in `App/Views/Theme.swift` no longer matches the dyno's green theme. It
+only warns when the dyno's main has moved on, which is normal between releases.
 
 ## Look
 
