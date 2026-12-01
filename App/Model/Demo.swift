@@ -5,7 +5,7 @@ import Foundation
 /// data. Launch with the argument `-demo` (Xcode: Product > Scheme > Edit Scheme > Run > Arguments) and the app shows a
 /// connected OBD-II adapter, RaceBox and GoPro streaming a simulated 3rd-gear pull on a loop, plus three saved runs.
 /// Recording works and writes real files from the simulated data. Add `-demoRecording` as well to start recording
-/// at launch, and `-demoTab runs` (or record, devices, about) to open on that tab. Nothing here runs without the argument, and it never touches Bluetooth or asks for Location.
+/// at launch, and `-demoTab runs` (or record, devices, profile) to open on that tab. Nothing here runs without the argument, and it never touches Bluetooth or asks for Location.
 @MainActor
 enum Demo {
     static let isOn = ProcessInfo.processInfo.arguments.contains("-demo")
@@ -59,6 +59,12 @@ enum Demo {
     private static func seed(_ store: SessionStore) {
         if UserDefaults.standard.string(forKey: "vehicle")?.isEmpty ?? true {
             UserDefaults.standard.set("Golf R", forKey: "vehicle")
+        }
+        if UserDefaults.standard.string(forKey: Garage.key)?.isEmpty ?? true {
+            UserDefaults.standard.set(Garage.join(["Golf R", "GTI"]), forKey: Garage.key)
+            VehicleProfiles.save(VehicleProfile(curbWeightLb: 3_400, driverCargoLb: 200, tankGallons: 14.5,
+                                                dragCoefficient: 0.32, frontalAreaM2: 2.2), for: "Golf R")
+            VehicleProfiles.save(VehicleProfile(curbWeightLb: 3_150, driverCargoLb: 180), for: "GTI")
         }
         guard store.sessions.isEmpty else { return }
         let day: TimeInterval = 86_400

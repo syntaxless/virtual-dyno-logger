@@ -51,5 +51,5 @@ shot 1_record_live    8.5 -demoTab record -demoRecording   # mid-pull (about 6,0
 shot 2_runs           3   -demoTab runs
 shot 3_devices        3   -demoTab devices
 shot 4_record_idle    2   -demoTab record                  # cruising before a pull, not recording
-shot 5_about          3   -demoTab about
+shot 5_profile        3   -demoTab profile
 xcrun simctl status_bar "$UDID" clear

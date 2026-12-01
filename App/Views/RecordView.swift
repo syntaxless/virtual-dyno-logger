@@ -11,21 +11,43 @@ struct RecordView: View {
     @AppStorage("useGoPro") private var useGoPro = true
     @AppStorage("fetchWeather") private var fetchWeather = true
     @AppStorage("guideCoasts") private var guideCoasts = true
-    @FocusState private var editingVehicle: Bool
+    @AppStorage(Garage.key) private var garage = ""
     @State private var editingProfile = false
+    @State private var addingCar = false
+    @State private var newCar = ""
 
     var body: some View {
         TerminalScreen(path: "logger", command: "./dyno-logger",
                        status: recorder.isRecording ? "● REC" : "idle",
                        statusColor: recorder.isRecording ? Color(hex: 0x8A1A10) : Phosphor.ink) {
             Panel(title: "Vehicle") {
-                TextField("", text: $vehicle, prompt: Text("e.g. Golf R").foregroundColor(Phosphor.mut))
-                    .focused($editingVehicle)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .terminalField(focused: editingVehicle)
-                    .disabled(recorder.isRecording)
+                Menu {
+                    ForEach(Garage.cars(garage, current: vehicle), id: \.self) { car in
+                        Button { vehicle = car } label: {
+                            if Garage.same(car, vehicle) { Label(car, systemImage: "checkmark") } else { Text(car) }
+                        }
+                    }
+                    Divider()
+                    Button { newCar = ""; addingCar = true } label: { Label("New car", systemImage: "plus") }
+                } label: {
+                    HStack {
+                        Text(vehicle.isEmpty ? "Pick or add a car" : vehicle)
+                            .foregroundStyle(vehicle.isEmpty ? Phosphor.mut : Phosphor.hi)
+                        Spacer()
+                        Text("v").foregroundStyle(Phosphor.dim)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .terminalField(focused: false)
+                }
+                .disabled(recorder.isRecording)
+                .alert("New car", isPresented: $addingCar) {
+                    TextField("e.g. Golf R", text: $newCar)
+                        .textInputAutocapitalization(.words)
+                    Button("Add", action: addCar)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Saved in the garage on the Profile tab, where you can type its weight and drag.")
+                }
                 Text("Names the files, like the dyno's Print image: GolfR_2026-11-18_170503.csv")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
                 Button { editingProfile = true } label: { Text(profileText) }
@@ -230,8 +252,19 @@ struct RecordView: View {
     }
 
     private func toggle() {
-        editingVehicle = false
         if recorder.isRecording { recorder.stop() } else { recorder.start(vehicle: vehicle, useGoPro: useGoPro, fetchWeather: fetchWeather, guideCoasts: guideCoasts) }
+    }
+
+    private func addCar() {
+        let name = Garage.clean(newCar)
+        guard !name.isEmpty else { return }
+        let cars = Garage.cars(garage, current: vehicle)
+        if let same = cars.first(where: { Garage.same($0, name) }) {
+            vehicle = same
+        } else {
+            garage = Garage.join(cars + [name])
+            vehicle = name
+        }
     }
 
     private func source(_ title: String, _ detail: String, ok: Bool, color: Color = Phosphor.fg) -> some View {

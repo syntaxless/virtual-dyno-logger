@@ -111,7 +111,7 @@ the Simulator has no Bluetooth), a 9:41 status bar and full battery. CI runs the
 2. `2_runs`: the saved runs.
 3. `3_devices`: OBD-II adapter, RaceBox and GoPro connected.
 4. `4_record_idle`: the record screen before a run.
-5. `5_about`: optional.
+5. `5_profile`: optional (the garage, settings and About).
 
 A run's detail screen (files and Share buttons) is a good sixth: run the app with `-demo`, open a run and press
 Cmd+S in the Simulator.

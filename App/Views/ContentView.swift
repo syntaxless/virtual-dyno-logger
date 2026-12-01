@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct ContentView: View {
-    enum Tab: String { case record, runs, devices, about }
-    @State private var tab: Tab = Demo.startTab.flatMap(Tab.init(rawValue:)) ?? .record
+    enum Tab: String { case record, runs, devices, profile }
+    @State private var tab: Tab = Demo.startTab.flatMap { Tab(rawValue: $0 == "about" ? "profile" : $0) } ?? .record
 
     var body: some View {
         TabView(selection: $tab) {
@@ -15,9 +15,9 @@ struct ContentView: View {
             DevicesView()
                 .tabItem { Label("Devices", systemImage: "antenna.radiowaves.left.and.right") }
                 .tag(Tab.devices)
-            AboutView()
-                .tabItem { Label("About", systemImage: "info.circle") }
-                .tag(Tab.about)
+            ProfileView()
+                .tabItem { Label("Profile", systemImage: "person.crop.circle") }
+                .tag(Tab.profile)
         }
         .tint(Phosphor.fg)
     }

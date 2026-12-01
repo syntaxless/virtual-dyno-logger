@@ -70,8 +70,10 @@ Other GPX readers skip them.
 
 ## Recording a pull
 
-Connect the devices you have on the Devices tab (they reconnect on their own after that), type the vehicle name, and
-fill in **Weight & drag** once. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
+Connect the devices you have on the Devices tab (they reconnect on their own after that), add your car in the
+garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Weight & drag** once. The
+current car names every run's files and puts its weight and drag in the log; switch cars on the Record screen or in
+the garage. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
 fills and from what; anything missing is typed in the dyno.
 
 Press Start Run and follow **Guided Run**:
