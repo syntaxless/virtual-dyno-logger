@@ -14,6 +14,10 @@ settings:
 packages:
   DynoLoggerCore:
     path: Core
+  # The iPhone recording code shared with Dragon Drive (crash-safe run journal, run location, start rule).
+  TurboloserKit:
+    url: https://github.com/syntaxless/turboloser-kit
+    branch: main
 targets:
   DynoLogger:
     type: application
@@ -29,6 +33,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: DynoLoggerCore
+      - package: TurboloserKit
       - target: RunWidget
     settings:
       base:

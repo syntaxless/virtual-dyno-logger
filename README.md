@@ -88,6 +88,13 @@ Each step is checked as you drive with the same rules the dyno uses (`RunCheck` 
 opposite ways on the same stretch are each called out with what to fix. The coasts can be switched off for a plain
 pull.
 
+A run survives the app being closed from the app switcher, ended by iOS or crashing: every reading goes to a run
+journal on disk as it arrives, and the next launch saves the run up to its last reading (marked `interrupted` in its
+`session.json`). The journal, the iPhone's GPS setup for a run (kept on with the phone locked, with a
+`CLBackgroundActivitySession`) and the rule for when Siri can start a run with the phone locked come from
+[TurboloserKit](https://github.com/syntaxless/turboloser-kit), the package Dragon Drive shares, so both apps record
+the same way.
+
 How fast the OBD log is depends on the car: CAN cars (2008 and later) answer all four fast PIDs in one request and
 give roughly 10-25 rows a second through a good adapter; older protocols are much slower.
 
@@ -157,7 +164,8 @@ swift test --package-path Core
 ```
 
 `Core/` is a Swift package with everything that does not need an iPhone (file writers, ELM327, NMEA and RaceBox
-decoders, GoPro commands) and its tests. `App/` is the SwiftUI app.
+decoders, GoPro commands) and its tests. `App/` is the SwiftUI app. The recording code shared with Dragon Drive is the
+TurboloserKit package (public, fetched by Xcode from GitHub).
 
 `python tools/check_contract.py <path to dragon-drive>` checks the garage sync's fields and units against Dragon Drive's
 ecosystem contract (`contract/` in that repo, which also describes the account and the dyno-run format), and the Core test

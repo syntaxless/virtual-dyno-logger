@@ -29,6 +29,9 @@ public struct SessionSummary: Codable, Equatable, Sendable {
     public var accessport: AttachedLog?
     /// What the Virtual Dyno (the app's Dyno tab) made of this run, with the settings it last showed.
     public var dyno: DynoPeaks?
+    /// True for a run the app was closed or crashed in the middle of, saved from its run journal on the next launch
+    /// (RunRecovery). It ends at its last reading.
+    public var interrupted: Bool?
     /// The dyno's Car & Conditions fields for this run and where each value came from (log, GPS, weather, coast-down,
     /// garage, typed or default), as it last showed them.
     public var dynoFields: [DynoField]?
@@ -112,6 +115,7 @@ public struct SessionSummary: Codable, Equatable, Sendable {
         vehicleProfile = try c.decodeIfPresent(VehicleProfile.self, forKey: .vehicleProfile)
         accessport = try c.decodeIfPresent(AttachedLog.self, forKey: .accessport)
         dyno = try c.decodeIfPresent(DynoPeaks.self, forKey: .dyno)
+        interrupted = try c.decodeIfPresent(Bool.self, forKey: .interrupted)
         dynoFields = try c.decodeIfPresent([DynoField].self, forKey: .dynoFields)
         dynoCoast = try c.decodeIfPresent(String.self, forKey: .dynoCoast)
     }

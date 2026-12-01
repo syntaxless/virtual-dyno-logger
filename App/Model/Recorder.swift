@@ -1,9 +1,14 @@
 import DynoLoggerCore
 import Foundation
+import TurboloserKit
 import UIKit
 
 /// Records a run: collects OBD readings and GPS fixes between Start and Stop, starts and stops the GoPro with it, and
 /// writes the session folder the Virtual Dyno reads.
+///
+/// Every reading also goes to a run journal on disk as it arrives (TurboloserKit's RunJournal, the same crash-safe file
+/// Dragon Drive records into), so a run survives the app being closed from the app switcher, ended by iOS or crashing:
+/// the next launch saves it as a session marked `interrupted`, ending at its last reading.
 @MainActor
 final class Recorder: ObservableObject {
     @Published private(set) var isRecording = false
@@ -32,6 +37,9 @@ final class Recorder: ObservableObject {
     private var phoneTrack: [TrackPoint] = []
     private var usedGoPro = false
     private var startWeather: Task<WeatherSnapshot?, Never>?
+    /// The run in progress on disk. Written about once a second at RaceBox rates (25 readings).
+    private let journal = RunJournal.standard("RunJournal", flushEvery: 25)
+    private var journalMeta = Data()
 
     init(ble: BLEManager, phoneGPS: PhoneGPS, sessions: SessionStore) {
         self.ble = ble
@@ -45,6 +53,13 @@ final class Recorder: ObservableObject {
         NotificationCenter.default.addObserver(forName: RunActivityAttributes.endCommand, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }
         }
+        // Force the journal to disk when the app leaves the screen or is about to end.
+        for name in [UIApplication.didEnterBackgroundNotification, UIApplication.willTerminateNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if self?.isRecording == true { self?.journal.flush() } }
+            }
+        }
+        recoverInterrupted()
     }
 
     /// Puts the run on the lock screen and in the Dynamic Island, or takes it off.
@@ -70,7 +85,7 @@ final class Recorder: ObservableObject {
         startedAt = Date()
         isRecording = true
         UIApplication.shared.isIdleTimerDisabled = true
-        if !Demo.isOn { phoneGPS.start(); barometer.start() }
+        if !Demo.isOn { phoneGPS.beginRun(); barometer.start() }
         weather = nil
         weatherState = .off
         startWeather = fetchWeather && !Demo.isOn ? fetchWeatherHere() : nil
@@ -83,9 +98,11 @@ final class Recorder: ObservableObject {
                 guard let self, self.isRecording else { return }
                 self.updateGuide()
                 self.syncLiveActivity()
+                self.updateJournalMeta()
             }
         }
         UserDefaults.standard.set(vehicle, forKey: "vehicle")
+        if !Demo.isOn { beginJournal() }
         syncLiveActivity()
     }
 
@@ -93,6 +110,8 @@ final class Recorder: ObservableObject {
         guard isRecording, let start = startedAt else { return }
         isRecording = false
         UIApplication.shared.isIdleTimerDisabled = false
+        if !Demo.isOn { phoneGPS.endRun() }
+        journal.close()
         barometer.stop()
         guideTask?.cancel()
         updateGuide()
@@ -102,21 +121,14 @@ final class Recorder: ObservableObject {
         startWeather = nil
 
         let external = !externalTrack.isEmpty
-        let summary = SessionSummary(
-            vehicle: UserDefaults.standard.string(forKey: "vehicle") ?? "",
-            start: start, end: Date(),
-            engineRows: engine.count,
-            trackPoints: external ? externalTrack.count : phoneTrack.count,
-            trackSource: external ? ble.gps.name : (phoneTrack.isEmpty ? nil : "iPhone"),
-            obdAdapter: engine.isEmpty ? nil : ble.obd.name,
-            pedalSource: engine.isEmpty ? nil : ble.obd.pedalSource,
-            goProRecorded: usedGoPro,
-            phoneBarometer: engine.contains { $0.phoneBaroKPa != nil } || externalTrack.contains { $0.pressure != nil }
-                || phoneTrack.contains { $0.pressure != nil },
-            vehicleProfile: VehicleProfiles.profile(for: UserDefaults.standard.string(forKey: "vehicle") ?? "")
-        )
+        let summary = self.summary(start: start, end: Date())
         let engine = self.engine, track = external ? externalTrack : phoneTrack, root = sessions.root
-        guard !engine.isEmpty || !track.isEmpty else { error = "Nothing was recorded: no OBD-II or GPS data came in."; return }
+        guard !engine.isEmpty || !track.isEmpty else {
+            journal.discard()
+            error = "Nothing was recorded: no OBD-II or GPS data came in."
+            return
+        }
+        let journal = self.journal
         saving = true
         Task {
             defer { saving = false }
@@ -132,6 +144,8 @@ final class Recorder: ObservableObject {
                     try SessionFiles.write(to: root, summary: final, engine: engine, track: track)
                 }.value
                 lastSaved = url
+                // Saved: the journal is no longer needed, unless a new run has started in it since.
+                if journal.storedMeta(as: SessionSummary.self)?.start == start { journal.discard() }
                 sessions.reload()
                 // The dyno works the new run out in the background, so its peaks are saved with it for Runs and Siri.
                 if let run = sessions.sessions.first(where: { $0.folder.lastPathComponent == url.lastPathComponent }) {
@@ -139,6 +153,84 @@ final class Recorder: ObservableObject {
                 }
             } catch {
                 self.error = "Could not save the session: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// What Stop would save now. Also the journal's description of the run, so a recovered run has the same details.
+    private func summary(start: Date, end: Date) -> SessionSummary {
+        let external = !externalTrack.isEmpty
+        var s = SessionSummary(
+            vehicle: UserDefaults.standard.string(forKey: "vehicle") ?? "",
+            start: start, end: end,
+            engineRows: engine.count,
+            trackPoints: external ? externalTrack.count : phoneTrack.count,
+            trackSource: external ? ble.gps.name : (phoneTrack.isEmpty ? nil : "iPhone"),
+            obdAdapter: engine.isEmpty ? nil : ble.obd.name,
+            pedalSource: engine.isEmpty ? nil : ble.obd.pedalSource,
+            goProRecorded: usedGoPro,
+            phoneBarometer: engine.contains { $0.phoneBaroKPa != nil } || externalTrack.contains { $0.pressure != nil }
+                || phoneTrack.contains { $0.pressure != nil },
+            vehicleProfile: VehicleProfiles.profile(for: UserDefaults.standard.string(forKey: "vehicle") ?? "")
+        )
+        s.weather = weather.map { [$0] } ?? []
+        return s
+    }
+
+    // MARK: run journal
+
+    private func beginJournal() {
+        guard let start = startedAt else { return }
+        do {
+            journalMeta = try JSONEncoder().encode(journalSummary(start))
+            try journal.begin(meta: journalMeta)
+        } catch {
+            // The run still records in memory, as before; only the crash protection is missing.
+            journalMeta = Data()
+        }
+    }
+
+    /// The journal's description of the run: the summary without the counts, which RunRecovery works out from the
+    /// readings, so it changes only when a device, the vehicle or the weather does.
+    private func journalSummary(_ start: Date) -> SessionSummary {
+        var s = summary(start: start, end: start)
+        s.engineRows = 0
+        s.trackPoints = 0
+        s.phoneBarometer = false
+        return s
+    }
+
+    /// Keeps the journal's description current (devices that connected after Start, the weather), once a second.
+    private func updateJournalMeta() {
+        guard let start = startedAt, journal.isOpen, let d = try? JSONEncoder().encode(journalSummary(start)),
+              d != journalMeta else { return }
+        journalMeta = d
+        journal.updateMeta(d)
+    }
+
+    /// A run the app was closed or crashed in the middle of: save it from the journal as a session, as Stop would have.
+    private func recoverInterrupted() {
+        if Demo.isOn { return }
+        let journal = self.journal, root = sessions.root
+        Task { [weak self] in
+            let saved = await Task.detached { () -> (URL, Date)? in
+                guard let p = journal.pending() else { return nil }
+                guard let meta = p.meta(as: SessionSummary.self),
+                      let run = RunRecovery.run(meta: meta, records: p.records(as: RunRecord.self)) else {
+                    // Nothing usable (or unreadable): drop it, unless a new run already replaced it.
+                    if !journal.isOpen { journal.discard() }
+                    return nil
+                }
+                guard let url = try? SessionFiles.write(to: root, summary: run.summary, engine: run.engine, track: run.track)
+                else { return nil }
+                return (url, meta.start)
+            }.value
+            guard let self, let saved else { return }
+            let (url, start) = saved
+            if journal.storedMeta(as: SessionSummary.self)?.start == start { journal.discard() }
+            self.sessions.reload()
+            if let run = self.sessions.sessions.first(where: { $0.folder.lastPathComponent == url.lastPathComponent }) {
+                AppServices.shared.dyno.open(run, show: false)
             }
         }
     }
@@ -153,18 +245,23 @@ final class Recorder: ObservableObject {
             mapKPa: r.values[.map], baroKPa: r.values[.baro], ambientC: r.values[.ambientTemp],
             phoneBaroKPa: barometer.pressureKPa, fuelPercent: r.values[.fuelLevel]
         ))
+        journal.append(RunRecord(engine: engine[engine.count - 1]))
         engineRows = engine.count
     }
 
     private func takeExternal(_ p: TrackPoint) {
         guard isRecording else { return }
-        externalTrack.append(withBarometer(p))
+        let q = withBarometer(p)
+        externalTrack.append(q)
+        journal.append(RunRecord(gps: q))
         trackPoints = externalTrack.count
     }
 
     private func takePhone(_ p: TrackPoint) {
         guard isRecording else { return }
-        phoneTrack.append(withBarometer(p))
+        let q = withBarometer(p)
+        phoneTrack.append(q)
+        journal.append(RunRecord(phone: q))
         if externalTrack.isEmpty { trackPoints = phoneTrack.count }
     }
 

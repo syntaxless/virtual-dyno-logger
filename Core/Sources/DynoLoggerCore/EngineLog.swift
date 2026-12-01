@@ -1,7 +1,7 @@
 import Foundation
 
 /// One OBD-II reading, merged from one poll of the ECU. Nil means the value was not read in that poll.
-public struct EngineSample: Equatable, Sendable {
+public struct EngineSample: Codable, Equatable, Sendable {
     /// Seconds since the session started.
     public var time: TimeInterval
     public var rpm: Double
