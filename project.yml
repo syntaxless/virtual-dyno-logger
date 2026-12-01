@@ -15,10 +15,9 @@ packages:
   DynoLoggerCore:
     path: Core
   # The iPhone recording code shared with Dragon Drive (crash-safe run journal, run location, start rule).
-  # TODO before merging: switch to `branch: main` (or a tag) once turboloser-kit PR 1 is merged.
   TurboloserKit:
     url: https://github.com/syntaxless/turboloser-kit
-    branch: claude/project-thread-sostre
+    branch: main
 targets:
   DynoLogger:
     type: application
