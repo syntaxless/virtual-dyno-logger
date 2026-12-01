@@ -7,6 +7,7 @@ struct DynoLoggerApp: App {
     @StateObject private var sessions: SessionStore
     @StateObject private var recorder: Recorder
     @StateObject private var dyno: DynoBridge
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let app = AppServices.shared
@@ -31,6 +32,7 @@ struct DynoLoggerApp: App {
                 .environmentObject(dyno)
                 .preferredColorScheme(.dark)
         }
+        .onChange(of: scenePhase) { if scenePhase == .active { GarageSyncer.shared.syncSoon(after: 1) } }
     }
 }
 

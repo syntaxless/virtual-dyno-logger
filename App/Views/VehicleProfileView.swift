@@ -44,7 +44,9 @@ struct VehicleProfileView: View {
                         Button("Remove") { photo = nil; photoChanged = true }.buttonStyle(BracketButtonStyle())
                     }
                 }
-                Text("Stays on this iPhone. It's only there to tell your cars apart.")
+                Text(DragonDrive.shared.signedIn && (UserDefaults.standard.object(forKey: GarageSyncer.enabledKey) as? Bool ?? true)
+                     ? "It's the car's cover photo in your Dragon Drive garage too, since your garage syncs."
+                     : "Stays on this iPhone. It's only there to tell your cars apart.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
             Panel(title: "Weight") {
@@ -121,5 +123,6 @@ struct VehicleProfileView: View {
         if photoChanged {
             if let photo { CarPhotos.save(photo, for: vehicle) } else { CarPhotos.remove(for: vehicle) }
         }
+        GarageSyncer.shared.touched()
     }
 }
