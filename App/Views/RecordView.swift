@@ -99,7 +99,7 @@ struct RecordView: View {
             } else if let saved = recorder.lastSaved, !recorder.isRecording {
                 PromptLine(text: "Saved \(saved.lastPathComponent).", color: Phosphor.amber)
                 if let run = sessions.sessions.first(where: { $0.folder.lastPathComponent == saved.lastPathComponent }) {
-                    Button("Open in Dyno") { dyno.open(run) }.buttonStyle(BracketButtonStyle())
+                    DynoResultCard(run: run)
                 }
             }
             dynoFields

@@ -118,6 +118,17 @@ compare-and-set that never touches drives). Dragon Drive stores the fields in me
 lossPct pedPct rpmPerMph`). It syncs on sign-in, when the app comes to the front, on the Profile tab and two seconds after
 an edit, and never while a run records. Cars made here start private on the Dragon Drive profile.
 
+**The run's result, right away** (1.2 build 6): the app loads the page in app mode (`window.dynoAppMode`, set before the
+page runs), so the Dyno tab shows only the results, the chart and Car & Conditions: no banner, upload boxes, How It Works
+or footer, and no boot-in. The website itself is unchanged. When a run stops, the dyno works it out in the background and
+the Record screen shows a **Dyno Result** card (`App/Views/DynoResultCard.swift`): the peaks, how many pulls it found, and
+every Car & Conditions field with where its value came from (log, GPS, weather, coast-down, garage, typed, or a default),
+which the page sends with its `fields` message after each change. **Open chart** goes to the Dyno tab with that run as it
+is. The list is saved with the run (`dynoFields` and `dynoCoast` in session.json) and shown on the run in the Runs tab.
+**Save to <car>** keeps a coast-down's drag and rolling resistance, and car values typed in the dyno, in the car's
+details (`VehicleProfile.updated(with:)` in Core; values that came from the log are never saved back, since they came from
+the car's details), and signed in, the shared garage syncs them to Dragon Drive and the website.
+
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
 `App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
 

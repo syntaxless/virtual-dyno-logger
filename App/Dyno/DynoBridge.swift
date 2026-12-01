@@ -22,6 +22,12 @@ final class DynoBridge: NSObject, ObservableObject {
     }
 
     @Published private(set) var peaks: Peaks?
+    /// The page's Car & Conditions fields for the run on it, each with where its value came from (log, GPS, weather,
+    /// coast-down, garage, typed or default), and its coast-down line. Saved with the run like the peaks.
+    @Published private(set) var fields: [DynoField] = []
+    @Published private(set) var coastNote: String?
+    /// True once the page has worked out the run on it: `peaks` is then nil only when it found no full-throttle pull.
+    @Published private(set) var worked = false
     /// The run on the page, by its folder name.
     @Published private(set) var runName: String?
     /// Bumped each time a run is opened, so the tab bar can switch to the Dyno tab.
@@ -66,16 +72,49 @@ final class DynoBridge: NSObject, ObservableObject {
         runName = session.name
         runFolder = session.folder
         peaks = nil
+        fields = []
+        coastNote = nil
+        worked = false
         pending = (run, car)
         if show { openCount += 1 }
         _ = webView
         send()
     }
 
+    /// Shows a run on the Dyno tab: as it is, when it is the one already on the page (a result card's "Open chart"
+    /// right after a run, so nothing typed there is lost), else loaded fresh.
+    func show(_ session: StoredSession) {
+        if runName == session.name && pending == nil && loadError == nil {
+            openCount += 1
+        } else {
+            open(session)
+        }
+    }
+
+    /// The car fields this run measured (coast-down) or that were typed in the dyno and differ from the car's details,
+    /// and the car they would go to. Nil when there is nothing to save.
+    var measuredForCar: (car: String, profile: VehicleProfile, changed: [DynoField])? {
+        guard let folder = runFolder, !fields.isEmpty,
+              let car = AppServices.shared.sessions.sessions.first(where: { $0.folder.lastPathComponent == folder.lastPathComponent })?
+                  .summary?.vehicle, !car.isEmpty else { return nil }
+        let r = (VehicleProfiles.profile(for: car) ?? VehicleProfile()).updated(with: fields)
+        return r.changed.isEmpty ? nil : (car, r.profile, r.changed)
+    }
+
+    /// Saves `measuredForCar` into the car's details (and, signed in, the shared garage) and says what it saved.
+    func saveMeasuredToCar() -> String? {
+        guard let m = measuredForCar else { return nil }
+        VehicleProfiles.save(m.profile, for: m.car)
+        GarageSyncer.shared.touched()
+        objectWillChange.send()
+        return "Saved " + m.changed.map { "\($0.name.lowercased()) \($0.valueText)" }.joined(separator: ", ") + " to " + m.car + "."
+    }
+
     private func send() {
         guard pageReady, let p = pending else { return }
         pending = nil
         var run: [String: Any] = p.files
+        run["app"] = true
         if !p.car.isEmpty { run["car"] = p.car }
         webView.callAsyncJavaScript("return typeof dynoRun === 'function' && dynoRun(run)", arguments: ["run": run],
                                     in: nil, in: .page) { [weak self] result in
@@ -87,6 +126,10 @@ final class DynoBridge: NSObject, ObservableObject {
     private func makeWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.userContentController.add(WeakHandler(self), name: "dyno")
+        // App mode: the page hides its banner, upload boxes, How It Works and footer, and skips its boot-in, from the
+        // first paint. The website, opened anywhere else, never has this.
+        config.userContentController.addUserScript(WKUserScript(source: "window.dynoAppMode = true;",
+                                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.websiteDataStore = .default()   // the page keeps its theme choice in localStorage
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
@@ -104,7 +147,15 @@ final class DynoBridge: NSObject, ObservableObject {
     }
 
     fileprivate func received(_ body: Any) {
-        guard let m = body as? [String: Any], m["type"] as? String == "peaks" else { return }
+        guard let m = body as? [String: Any] else { return }
+        if let f = DynoField.list(fromMessage: m) {
+            fields = f.fields
+            coastNote = f.coast
+            save()
+            return
+        }
+        guard m["type"] as? String == "peaks" else { return }
+        worked = true
         let num = { (k: String) -> Double? in (m[k] as? NSNumber)?.doubleValue }
         guard let pulls = num("pulls"), pulls > 0, let hp = num("hp"), let wheel = num("whp") else {
             peaks = nil
@@ -156,19 +207,22 @@ final class DynoBridge: NSObject, ObservableObject {
                                link: m["link"] as? String, conditions: m["k"] as? String)
     }
 
-    /// Writes the peaks into the run's session.json a second after the page stops changing them (a field being typed).
+    /// Writes the peaks and fields into the run's session.json a second after the page stops changing them (a field being typed).
     private func save() {
         saveTask?.cancel()
         guard let folder = runFolder else { return }
-        let value = peaks
+        let value = peaks, list = fields.isEmpty ? nil : fields, coast = coastNote
         saveTask = Task {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled else { return }
             let dec = JSONDecoder()
             dec.dateDecodingStrategy = .iso8601
             guard let data = try? Data(contentsOf: folder.appendingPathComponent("session.json")),
-                  var summary = try? dec.decode(SessionSummary.self, from: data), summary.dyno != value else { return }
+                  var summary = try? dec.decode(SessionSummary.self, from: data),
+                  summary.dyno != value || summary.dynoFields != list || summary.dynoCoast != coast else { return }
             summary.dyno = value
+            summary.dynoFields = list
+            summary.dynoCoast = coast
             try? SessionFiles.writeSummary(summary, to: folder)
             AppServices.shared.sessions.reload()
         }
