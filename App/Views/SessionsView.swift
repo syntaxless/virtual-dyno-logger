@@ -127,6 +127,13 @@ struct SessionDetail: View {
                 }
             }
 
+            if let f = current.summary?.dynoFields, !f.isEmpty {
+                Panel(title: "Where the Dyno's Numbers Came From") {
+                    DynoFieldList(fields: f)
+                    if let c = current.summary?.dynoCoast { PromptLine(text: c, color: Phosphor.amber) }
+                }
+            }
+
             Button("Delete run", role: .destructive) { confirmDelete = true }
                 .buttonStyle(BracketButtonStyle(color: Phosphor.err))
         }

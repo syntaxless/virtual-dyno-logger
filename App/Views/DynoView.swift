@@ -57,8 +57,21 @@ struct DynoView: View {
                 .padding(.vertical, 4)
                 .background(Phosphor.bg)
             }
+            // A coast-down's drag and rolling resistance, or car values typed in the dyno, kept in the car's details.
+            if let m = dyno.measuredForCar {
+                HStack(spacing: 8) {
+                    Button("Save to \(m.car)") { posted = dyno.saveMeasuredToCar() }
+                        .buttonStyle(BracketButtonStyle())
+                    Text(m.changed.map(\.name).joined(separator: ", "))
+                        .font(.vtSmall).foregroundStyle(Phosphor.mut).lineLimit(1).truncationMode(.tail)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .background(Phosphor.bg)
+            }
             if let posted {
-                PromptLine(text: posted, color: posted.hasPrefix("Posted") ? Phosphor.fg : Phosphor.err)
+                PromptLine(text: posted, color: posted.hasPrefix("Posted") || posted.hasPrefix("Saved") ? Phosphor.fg : Phosphor.err)
                     .font(.vtBody)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
