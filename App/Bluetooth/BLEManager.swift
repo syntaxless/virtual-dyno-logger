@@ -99,6 +99,9 @@ final class BLEManager: NSObject, ObservableObject {
         remembered = r
     }
 
+    /// The kinds of the devices the app reconnects on its own: what Siri waits for before it starts a run.
+    var rememberedKinds: Set<DeviceKind> { Set(remembered.values.compactMap(DeviceKind.init(rawValue:))) }
+
     private func reconnectRemembered() {
         let r = remembered
         let ids = r.keys.compactMap(UUID.init(uuidString:))

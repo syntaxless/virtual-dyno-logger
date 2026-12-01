@@ -68,7 +68,7 @@ Description (draft):
 > - Works with ELM327 Bluetooth LE adapters such as OBDLink CX and MX+, Vgate iCar Pro, vLinker and Veepeak
 > - 25 Hz GPS from a RaceBox Mini, Mini S or Micro
 > - GoPro HERO9 and later
-> - No account, no ads, no tracking: your runs stay on your iPhone until you share them
+> - No ads, no tracking: your runs stay on your iPhone until you share them or post one to Dragon Drive
 >
 > Only use the app where it is legal and safe: on a closed course or a dyno. Set it up before you drive.
 
@@ -85,6 +85,17 @@ on by default), sending the location rounded to about 1 km. Before submitting 1.
 
 `App/Resources/PrivacyInfo.xcprivacy` already declares this, and the support site's privacy page says it. If the app
 starts sending anything else, update all three.
+
+**1.2 and later: also Email Address, User ID and Other User Content (only if the person signs in to Dragon Drive).**
+1.2 adds an optional "Dragon Drive" sign-in on the Profile tab and a "Post to Dragon Drive" button in the Dyno tab. Before
+submitting 1.2, add to App Privacy:
+- Contact Info > **Email Address**, Identifiers > **User ID**, User Content > **Other User Content** (the posted chart).
+- Used for: **App Functionality** only. Linked to the user's identity: **Yes**. Used for tracking: **No**.
+
+The privacy manifest declares these too; update the support site's privacy page to match. Apple asks apps with sign-in
+to offer account deletion: the account is Dragon Drive's, and Dragon Drive already deletes accounts (You tab), so the
+logger only signs in to an existing account and never creates one. For App Review, give Dragon Drive's demo account
+(the one with a password) in the review notes: Profile, Dragon Drive, "Use a password instead".
 
 Open-Meteo's free API is for non-commercial use. A free app with no ads or in-app purchases fits that; if the app is
 ever sold or carries ads, take an Open-Meteo API subscription or move the lookup to Apple's WeatherKit.
@@ -126,7 +137,7 @@ the Simulator has no Bluetooth), a 9:41 status bar and full battery. CI runs the
 2. `2_runs`: the saved runs.
 3. `3_devices`: OBD-II adapter, RaceBox and GoPro connected.
 4. `4_record_idle`: the record screen before a run.
-5. `5_about`: optional.
+5. `5_profile`: optional (the garage, settings and About).
 
 A run's detail screen (files and Share buttons) is a good sixth: run the app with `-demo`, open a run and press
 Cmd+S in the Simulator.

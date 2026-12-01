@@ -70,8 +70,10 @@ Other GPX readers skip them.
 
 ## Recording a pull
 
-Connect the devices you have on the Devices tab (they reconnect on their own after that), type the vehicle name, and
-fill in **Weight & drag** once. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
+Connect the devices you have on the Devices tab (they reconnect on their own after that), add your car in the
+garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Car details** once: a photo, weight, drag, and the rest of the dyno's per-car fields (rolling resistance, drivetrain loss, throttle position for a pull, RPM per MPH for GPS-only runs). The
+current car names every run's files and puts its weight and drag in the log; switch cars on the Record screen or in
+the garage. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
 fills and from what; anything missing is typed in the dyno.
 
 Press Start Run and follow **Guided Run**:
@@ -88,6 +90,25 @@ pull.
 
 How fast the OBD log is depends on the car: CAN cars (2008 and later) answer all four fast PIDs in one request and
 give roughly 10-25 rows a second through a good adapter; older protocols are much slower.
+
+## The Dyno tab
+
+The Dyno tab is the Virtual Dyno itself, a copy of syntaxless/virtual-dyno's page bundled in the app
+(`App/Resources/Dyno`), so it opens with no signal and never counts as a site visit. **Open in Dyno** on a run (the Runs
+tab, or the Record screen right after a run) hands its log and track to the page's `dynoRun()` with no upload, and the
+page sends the shown pull's peaks back (`App/Dyno/DynoBridge.swift`), which the tab's title bar shows. The run's car goes along too: the dyno fills a field from the car's details only where the log, GPS, weather, a coast-down or your own typing didn't. The page's Print
+button opens the share sheet with the chart image. **Share chart** makes a 1080 x 1350 card (the car's photo, name,
+peaks and curves, `App/Dyno/ShareCard.swift`) and a dyno.turboloser.co link that carries the chart after the `#`, so
+anyone can open it in the dyno: no account, nothing stored on a server, and no GPS in it. Links out of the page open in Safari.
+
+**Dragon Drive** (optional, `App/Dyno/DragonDrive.swift`): sign in on the Profile tab with a Dragon Drive account (an
+emailed code, or a password), and the Dyno tab gets **Post to Dragon Drive**, which writes the shown pull (peaks, a curve
+of up to 80 points, the chart link and the conditions line, no GPS) to the person's Dragon Drive feed as a `drives` row
+with kind `dyno`, for followers or everyone. Posting a run again replaces its post. The logger has no feed of its own.
+Dragon Drive needs its `supabase/dyno.sql` run once before the first post.
+
+Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
+`App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
 
 ## Look
 

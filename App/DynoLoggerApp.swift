@@ -6,18 +6,16 @@ struct DynoLoggerApp: App {
     @StateObject private var phoneGPS: PhoneGPS
     @StateObject private var sessions: SessionStore
     @StateObject private var recorder: Recorder
+    @StateObject private var dyno: DynoBridge
 
     init() {
-        let ble = BLEManager()
-        let phoneGPS = PhoneGPS()
-        let sessions = SessionStore()
-        _ble = StateObject(wrappedValue: ble)
-        _phoneGPS = StateObject(wrappedValue: phoneGPS)
-        _sessions = StateObject(wrappedValue: sessions)
-        let recorder = Recorder(ble: ble, phoneGPS: phoneGPS, sessions: sessions)
-        _recorder = StateObject(wrappedValue: recorder)
+        let app = AppServices.shared
+        _ble = StateObject(wrappedValue: app.ble)
+        _phoneGPS = StateObject(wrappedValue: app.phoneGPS)
+        _sessions = StateObject(wrappedValue: app.sessions)
+        _recorder = StateObject(wrappedValue: app.recorder)
+        _dyno = StateObject(wrappedValue: app.dyno)
         Appearance.apply()
-        Demo.start(ble: ble, recorder: recorder, sessions: sessions)
     }
 
     var body: some Scene {
@@ -30,7 +28,26 @@ struct DynoLoggerApp: App {
                 .environmentObject(phoneGPS)
                 .environmentObject(sessions)
                 .environmentObject(recorder)
+                .environmentObject(dyno)
                 .preferredColorScheme(.dark)
         }
+    }
+}
+
+/// The app's one set of devices, recorder and runs. Siri's intents (RunIntents.swift) run in the app's process, with or
+/// without the app on screen, and reach the same recorder through it; the first of the two to ask creates it.
+@MainActor
+final class AppServices {
+    static let shared = AppServices()
+
+    let ble = BLEManager()
+    let phoneGPS = PhoneGPS()
+    let sessions = SessionStore()
+    let recorder: Recorder
+    let dyno = DynoBridge()
+
+    private init() {
+        recorder = Recorder(ble: ble, phoneGPS: phoneGPS, sessions: sessions)
+        Demo.start(ble: ble, recorder: recorder, sessions: sessions)
     }
 }
