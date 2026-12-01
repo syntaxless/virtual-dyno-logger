@@ -6,3 +6,5 @@ DerivedData/
 tools/out/
 screenshots/
 build/
+App/Info.plist
+RunWidget/Info.plist

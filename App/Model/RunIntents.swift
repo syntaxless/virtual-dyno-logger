@@ -104,6 +104,11 @@ struct EndRunIntent: AppIntent {
     }
 }
 
+/// Lets Siri's start put the run on the lock screen with the phone locked: iOS lets an app start a Live Activity from
+/// the background only from an intent that says it does.
+@available(iOS 17.0, *)
+extension StartRunIntent: LiveActivityStartingIntent {}
+
 @available(iOS 17.0, *)
 struct RunShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {

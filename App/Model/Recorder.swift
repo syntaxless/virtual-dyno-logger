@@ -41,6 +41,21 @@ final class Recorder: ObservableObject {
         ble.gps.onPoint = { [weak self] p in self?.takeExternal(p) }
         phoneGPS.onPoint = { [weak self] p in self?.takePhone(p) }
         if !Demo.isOn { phoneGPS.start() }   // warm up the fix before the first run
+        // The lock screen's End button (RunActivity.swift).
+        NotificationCenter.default.addObserver(forName: RunActivityAttributes.endCommand, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stop() }
+        }
+    }
+
+    /// Puts the run on the lock screen and in the Dynamic Island, or takes it off.
+    private func syncLiveActivity() {
+        var parts: [String] = []
+        if ble.obd.status == .streaming { parts.append("OBD-II") }
+        parts.append(ble.gps.connected ? ble.gps.name : "iPhone GPS")
+        if usedGoPro { parts.append("GoPro") }
+        LiveRun.shared.sync(on: isRecording, vehicle: UserDefaults.standard.string(forKey: "vehicle") ?? "",
+                            start: startedAt ?? Date(),
+                            state: .init(sources: parts.joined(separator: " · "), step: guide.prompt))
     }
 
     /// fetchWeather: the "Fetch the weather for each run" switch on the Record screen (on by default).
@@ -67,9 +82,11 @@ final class Recorder: ObservableObject {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard let self, self.isRecording else { return }
                 self.updateGuide()
+                self.syncLiveActivity()
             }
         }
         UserDefaults.standard.set(vehicle, forKey: "vehicle")
+        syncLiveActivity()
     }
 
     func stop() {
@@ -80,6 +97,7 @@ final class Recorder: ObservableObject {
         guideTask?.cancel()
         updateGuide()
         if usedGoPro { ble.goPro.setRecording(false) }
+        syncLiveActivity()
         let first = startWeather, last = first == nil ? nil : fetchWeatherHere()
         startWeather = nil
 
