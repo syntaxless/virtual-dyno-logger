@@ -58,10 +58,17 @@ targets:
           them in the run's GPX file so the Virtual Dyno can work out heading, road grade and weather. To fetch the
           weather for a run it sends your location, rounded to about 1 km, to Open-Meteo. The track stays on your
           iPhone unless you share it.
+        NSLocationAlwaysAndWhenInUseUsageDescription: >-
+          Set Location to Always only if you want to say "Start dyno" to Siri with the iPhone locked or the app closed:
+          iOS lets an app start its GPS from the background only with Always. Dyno Logger still uses your location only
+          while a run records.
         NSMotionUsageDescription: >-
           Dyno Logger reads the iPhone's barometer during a run for air pressure and road grade, which the Virtual
           Dyno uses to correct power for the air and the hill.
         UIBackgroundModes: [bluetooth-central, location]
+        # Siri's short name for the app, so "Start dyno" and "End dyno" work (RunIntents.swift).
+        INAlternativeAppNames:
+          - INAlternativeAppName: Dyno
         # Sessions show up in the Files app under "On My iPhone > Dyno Logger", where Safari's file picker can reach them.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true

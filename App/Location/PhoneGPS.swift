@@ -1,6 +1,7 @@
 import CoreLocation
 import DynoLoggerCore
 import Foundation
+import UIKit
 
 /// The iPhone's own GPS. It is about 1 Hz, which is enough for the dyno's heading, road grade, altitude and weather
 /// lookup, and is the track that gets saved when no external GPS is connected.
@@ -28,6 +29,20 @@ final class PhoneGPS: NSObject, ObservableObject {
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = true
         manager.startUpdatingLocation()
+    }
+
+    /// Asks for Always, which Siri needs to start a run with the phone locked. iOS shows its prompt only once; after
+    /// that the only way is the Settings app, which this opens instead.
+    func requestAlways() {
+        switch manager.authorizationStatus {
+        case .notDetermined, .authorizedWhenInUse where !UserDefaults.standard.bool(forKey: "askedAlways"):
+            UserDefaults.standard.set(true, forKey: "askedAlways")
+            manager.requestAlwaysAuthorization()
+        case .authorizedAlways:
+            break
+        default:
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        }
     }
 
     func stop() {

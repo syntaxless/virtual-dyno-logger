@@ -4,6 +4,7 @@ import SwiftUI
 /// tab showed at the bottom.
 struct ProfileView: View {
     @EnvironmentObject private var recorder: Recorder
+    @EnvironmentObject private var phoneGPS: PhoneGPS
     @AppStorage("vehicle") private var vehicle = ""
     @AppStorage(Garage.key) private var garage = ""
     @AppStorage("useGoPro") private var useGoPro = true
@@ -24,6 +25,7 @@ struct ProfileView: View {
             TerminalScreen(path: "logger/profile", command: "cat ~/.garage", status: "v" + AboutPanels.version) {
                 garagePanel
                 settingsPanel
+                HandsFreePanel()
                 AboutPanels()
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -132,5 +134,41 @@ struct ProfileView: View {
         garage = Garage.join(list)
         if Garage.same(car, vehicle) { vehicle = list.first ?? "" }
         deleting = nil
+    }
+}
+
+/// Siri's phrases, and what they need: Location set to Always to start with the phone locked.
+struct HandsFreePanel: View {
+    @EnvironmentObject private var phoneGPS: PhoneGPS
+
+    var body: some View {
+        Panel(title: "Hands-free (Siri)") {
+            (Text("Say ").foregroundColor(Phosphor.mut) + Text("\"Start dyno\"").foregroundColor(Phosphor.hi)
+             + Text(" to start a run and ").foregroundColor(Phosphor.mut) + Text("\"End dyno\"").foregroundColor(Phosphor.hi)
+             + Text(" to save it. Siri uses the devices from the Devices tab that are in range, and starts your GoPros.")
+                .foregroundColor(Phosphor.mut))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(always ? "[ OK ]" : "[ -- ]").foregroundStyle(always ? Phosphor.fg : Phosphor.dim)
+                Text(always ? "Location: Always. Siri can start runs with the phone locked."
+                            : "Location: \(name). Siri opens the app to start a run.")
+                    .foregroundStyle(Phosphor.mut)
+            }
+            if !always {
+                Button("Allow Always") { phoneGPS.requestAlways() }.buttonStyle(BracketButtonStyle())
+                Text("Only needed with the iPhone's own GPS: with a RaceBox or other Bluetooth GPS, Siri starts without it. "
+                     + "Turn on Settings, Siri, Allow Siri When Locked as well.")
+                    .font(.vtCaption).foregroundStyle(Phosphor.mut)
+            }
+        }
+    }
+
+    private var always: Bool { phoneGPS.authorization == .authorizedAlways }
+
+    private var name: String {
+        switch phoneGPS.authorization {
+        case .authorizedWhenInUse: return "While Using"
+        case .denied, .restricted: return "Off"
+        default: return "Not set"
+        }
     }
 }

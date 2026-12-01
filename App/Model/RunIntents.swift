@@ -1,0 +1,135 @@
+import AppIntents
+import CoreLocation
+import Foundation
+import UIKit
+
+// Siri and Shortcuts: "Start dyno" and "End dyno". "Dyno" is the app's Siri short name (INAlternativeAppNames in
+// Info.plist), so every \(.applicationName) phrase works with "Dyno" as well as "Dyno Logger". Like Dragon Drive's
+// DriveIntents.swift, they need no setup and no entitlement: App Shortcuts show up in Siri and Shortcuts once the app is
+// installed. Keep "drive", "route" and "trip" out of the phrases: said while driving, Siri may hand those to Apple Maps.
+//
+// The recorder is native, so these run without opening the app (openAppWhenRun false), and on a locked phone with no Face
+// ID (authenticationPolicy alwaysAllowed) when Settings, Siri, Allow Siri When Locked is on. A start uses the devices the
+// app already knows: the remembered OBD-II adapter, GPS and GoPro reconnect on their own when they are in range, and Siri
+// waits a few seconds for them. The one case that needs the app on screen: no Bluetooth GPS and location set to While
+// Using, because iOS lets such an app start the iPhone's GPS only on screen. Then Siri asks to open the app.
+
+@MainActor
+private enum Hands {
+    static var app: AppServices { AppServices.shared }
+
+    /// Waits up to `seconds` for each kind of remembered device to come up. Returns what is connected.
+    static func waitForDevices(seconds: Double) async -> (obd: Bool, gps: Bool, goPro: Bool) {
+        let kinds = app.ble.rememberedKinds
+        let wantOBD = kinds.contains(.obd) || kinds.contains(.other)
+        let wantGPS = kinds.contains(.raceBox) || kinds.contains(.nmeaGPS)
+        let wantGoPro = kinds.contains(.goPro)
+        let deadline = Date().addingTimeInterval(seconds)
+        func state() -> (Bool, Bool, Bool) { (app.ble.obd.status == .streaming, app.ble.gps.connected, app.ble.goPro.ready) }
+        while Date() < deadline {
+            let (o, g, c) = state()
+            if (o || !wantOBD) && (g || !wantGPS) && (c || !wantGoPro) { break }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+        }
+        let (o, g, c) = state()
+        return (o, g, c)
+    }
+
+    static func setting(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+}
+
+@available(iOS 17.0, *)
+struct StartRunIntent: AppIntent, ForegroundContinuableIntent {
+    static var title: LocalizedStringResource = "Start a run"
+    static var description = IntentDescription("Starts recording a dyno run with your OBD-II adapter, GPS and GoPros, even with the phone locked.")
+    static var openAppWhenRun: Bool = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let app = AppServices.shared
+        if app.recorder.isRecording { return .result(dialog: "You're already recording a run. Say \"End dyno\" when you're done.") }
+        let found = await Hands.waitForDevices(seconds: 8)
+        let location = CLLocationManager().authorizationStatus
+        if !found.gps && location != .authorizedAlways && UIApplication.shared.applicationState != .active {
+            if location == .denied || location == .restricted {
+                if !found.obd { return .result(dialog: "Location is off for Dyno Logger and no Bluetooth GPS or OBD-II adapter is connected. Turn Location on in Settings, then try again.") }
+            } else {
+                throw needsToContinueInForegroundError("I need to open Dyno Logger to start, because its location is set to While Using. Set it to Always on the Profile tab and I can start runs with the phone locked.") {
+                    StartRunIntent.go()
+                }
+            }
+        }
+        StartRunIntent.go()
+        return .result(dialog: IntentDialog(stringLiteral: StartRunIntent.spoken(found)))
+    }
+
+    @MainActor
+    static func go() {
+        let d = UserDefaults.standard
+        AppServices.shared.recorder.start(vehicle: d.string(forKey: "vehicle") ?? "", useGoPro: Hands.setting("useGoPro"),
+                                          fetchWeather: Hands.setting("fetchWeather"), guideCoasts: Hands.setting("guideCoasts"))
+    }
+
+    @MainActor
+    static func spoken(_ f: (obd: Bool, gps: Bool, goPro: Bool)) -> String {
+        var parts: [String] = []
+        if f.obd { parts.append("OBD-II") }
+        parts.append(f.gps ? "your GPS" : "the iPhone's GPS")
+        if f.goPro && Hands.setting("useGoPro") { parts.append("your GoPro") }
+        let list = parts.count > 1 ? parts.dropLast().joined(separator: ", ") + " and " + parts.last! : parts[0]
+        return "Recording your run with \(list). Say \"End dyno\" when you're done."
+    }
+}
+
+@available(iOS 17.0, *)
+struct EndRunIntent: AppIntent {
+    static var title: LocalizedStringResource = "End the run"
+    static var description = IntentDescription("Stops recording and saves the run, even with the phone locked.")
+    static var openAppWhenRun: Bool = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let rec = AppServices.shared.recorder
+        guard rec.isRecording else { return .result(dialog: "You're not recording a run.") }
+        rec.stop()
+        if let e = rec.error { return .result(dialog: IntentDialog(stringLiteral: e)) }
+        // Saving waits a few seconds for the closing weather; Siri answers once it's written.
+        let deadline = Date().addingTimeInterval(12)
+        while rec.saving && Date() < deadline { try? await Task.sleep(nanoseconds: 250_000_000) }
+        if let e = rec.error { return .result(dialog: IntentDialog(stringLiteral: e)) }
+        if let r = rec.guide.lastResult { return .result(dialog: IntentDialog(stringLiteral: "Saved your run. " + r)) }
+        return .result(dialog: "Saved your run. Open it in the Dyno tab to see the numbers.")
+    }
+}
+
+@available(iOS 17.0, *)
+struct RunShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: StartRunIntent(), phrases: [
+            "Start \(.applicationName)",
+            "\(.applicationName) start",
+            "Start a run with \(.applicationName)",
+            "Start a run in \(.applicationName)",
+            "Start recording with \(.applicationName)",
+            "Start logging with \(.applicationName)",
+            "\(.applicationName) start a run",
+            "\(.applicationName) start recording",
+            "Begin \(.applicationName)",
+            "\(.applicationName) go",
+        ], shortTitle: "Start dyno", systemImageName: "record.circle")
+        AppShortcut(intent: EndRunIntent(), phrases: [
+            "End \(.applicationName)",
+            "\(.applicationName) end",
+            "Stop \(.applicationName)",
+            "\(.applicationName) stop",
+            "Finish \(.applicationName)",
+            "\(.applicationName) finish",
+            "\(.applicationName) I'm done",
+            "\(.applicationName) done",
+            "Done with \(.applicationName)",
+            "\(.applicationName) stop recording",
+        ], shortTitle: "End dyno", systemImageName: "stop.circle")
+    }
+}
