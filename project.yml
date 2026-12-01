@@ -13,7 +13,11 @@ targets:
     platform: iOS
     sources:
       - path: App
-        excludes: ["Resources/PrivacyInfo.xcprivacy"]
+        excludes: ["Resources/PrivacyInfo.xcprivacy", "Resources/Dyno/**", "Resources/Dyno"]
+      # The bundled Virtual Dyno page (tools/bundle_dyno.sh) keeps its folder, so index.html finds fonts/ beside it.
+      - path: App/Resources/Dyno
+        type: folder
+        buildPhase: resources
       - path: App/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:

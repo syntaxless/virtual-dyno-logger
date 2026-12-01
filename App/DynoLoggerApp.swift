@@ -6,6 +6,7 @@ struct DynoLoggerApp: App {
     @StateObject private var phoneGPS: PhoneGPS
     @StateObject private var sessions: SessionStore
     @StateObject private var recorder: Recorder
+    @StateObject private var dyno = DynoBridge()
 
     init() {
         let ble = BLEManager()
@@ -30,6 +31,7 @@ struct DynoLoggerApp: App {
                 .environmentObject(phoneGPS)
                 .environmentObject(sessions)
                 .environmentObject(recorder)
+                .environmentObject(dyno)
                 .preferredColorScheme(.dark)
         }
     }

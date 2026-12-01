@@ -20,7 +20,7 @@ struct SessionsView: View {
                         }
                 }
                 if !store.sessions.isEmpty {
-                    PromptLine(text: "Tap a run to share its files with the Virtual Dyno. Touch and hold to delete.")
+                    PromptLine(text: "Tap a run to open it in the Dyno tab or share its files. Touch and hold to delete.")
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -63,6 +63,7 @@ private struct RunRowStyle: ButtonStyle {
 
 struct SessionDetail: View {
     @EnvironmentObject private var store: SessionStore
+    @EnvironmentObject private var dyno: DynoBridge
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
     @State private var importing = false
@@ -109,8 +110,9 @@ struct SessionDetail: View {
                 attach(result)
             }
 
-            Link(destination: SessionsView.dyno) { Text("Open the Virtual Dyno") }
+            Button("Open in Dyno") { dyno.open(current) }
                 .buttonStyle(BracketButtonStyle())
+                .disabled(session.engineLog == nil && session.track == nil)
 
             if let m = session.summary {
                 Panel(title: "Details") {

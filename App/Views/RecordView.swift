@@ -7,6 +7,8 @@ struct RecordView: View {
     @EnvironmentObject private var gps: BLEGPSLink
     @EnvironmentObject private var goPro: GoProLink
     @EnvironmentObject private var phoneGPS: PhoneGPS
+    @EnvironmentObject private var sessions: SessionStore
+    @EnvironmentObject private var dyno: DynoBridge
     @AppStorage("vehicle") private var vehicle = ""
     @AppStorage("useGoPro") private var useGoPro = true
     @AppStorage("fetchWeather") private var fetchWeather = true
@@ -95,7 +97,10 @@ struct RecordView: View {
             if recorder.saving {
                 PromptLine(text: "Saving the run (waiting a few seconds for the weather)...", color: Phosphor.amber)
             } else if let saved = recorder.lastSaved, !recorder.isRecording {
-                PromptLine(text: "Saved \(saved.lastPathComponent). Open it from the Runs tab.", color: Phosphor.amber)
+                PromptLine(text: "Saved \(saved.lastPathComponent).", color: Phosphor.amber)
+                if let run = sessions.sessions.first(where: { $0.folder.lastPathComponent == saved.lastPathComponent }) {
+                    Button("Open in Dyno") { dyno.open(run) }.buttonStyle(BracketButtonStyle())
+                }
             }
             dynoFields
         }

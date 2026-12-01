@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct ContentView: View {
-    enum Tab: String { case record, runs, devices, profile }
+    @EnvironmentObject private var dyno: DynoBridge
+    enum Tab: String { case record, dyno, runs, devices, profile }
     @State private var tab: Tab = Demo.startTab.flatMap { Tab(rawValue: $0 == "about" ? "profile" : $0) } ?? .record
 
     var body: some View {
@@ -9,6 +10,9 @@ struct ContentView: View {
             RecordView()
                 .tabItem { Label("Record", systemImage: "record.circle") }
                 .tag(Tab.record)
+            DynoView()
+                .tabItem { Label("Dyno", systemImage: "gauge.with.needle") }
+                .tag(Tab.dyno)
             SessionsView()
                 .tabItem { Label("Runs", systemImage: "folder") }
                 .tag(Tab.runs)
@@ -20,5 +24,6 @@ struct ContentView: View {
                 .tag(Tab.profile)
         }
         .tint(Phosphor.fg)
+        .onChange(of: dyno.openCount) { tab = .dyno }
     }
 }

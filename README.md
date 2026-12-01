@@ -91,6 +91,17 @@ pull.
 How fast the OBD log is depends on the car: CAN cars (2008 and later) answer all four fast PIDs in one request and
 give roughly 10-25 rows a second through a good adapter; older protocols are much slower.
 
+## The Dyno tab
+
+The Dyno tab is the Virtual Dyno itself, a copy of syntaxless/virtual-dyno's page bundled in the app
+(`App/Resources/Dyno`), so it opens with no signal and never counts as a site visit. **Open in Dyno** on a run (the Runs
+tab, or the Record screen right after a run) hands its log and track to the page's `dynoRun()` with no upload, and the
+page sends the shown pull's peaks back (`App/Dyno/DynoBridge.swift`), which the tab's title bar shows. The page's Print
+button opens the share sheet with the chart image. Links out of the page open in Safari.
+
+Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
+`App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
+
 ## Look
 
 The app uses the Virtual Dyno page's look: its green phosphor palette (the page's default theme tokens, in
