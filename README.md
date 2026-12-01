@@ -130,7 +130,10 @@ details (`VehicleProfile.updated(with:)` in Core; values that came from the log 
 the car's details), and signed in, the shared garage syncs them to Dragon Drive and the website.
 
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
-`App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
+`App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from). Never edit the copy by hand:
+`python tools/check_drift.py ../virtual-dyno` (run in CI) fails if it differs from the dyno at that commit, if it
+lacks a function the app calls, or if a color in `App/Views/Theme.swift` no longer matches the dyno's green theme. It
+only warns when the dyno's main has moved on, which is normal between releases.
 
 ## Look
 
@@ -155,6 +158,10 @@ swift test --package-path Core
 
 `Core/` is a Swift package with everything that does not need an iPhone (file writers, ELM327, NMEA and RaceBox
 decoders, GoPro commands) and its tests. `App/` is the SwiftUI app.
+
+`python tools/check_contract.py <path to dragon-drive>` checks the garage sync's fields and units against Dragon Drive's
+ecosystem contract (`contract/` in that repo, which also describes the account and the dyno-run format), and the Core test
+`ContractTests` round-trips its sample garage; CI runs both.
 
 `python tools/check_dyno.py <path to virtual-dyno>` simulates a session, writes it in the app's format and loads it
 into the dyno page in headless Chromium (needs `pip install playwright`). CI runs it and the Core tests on Linux
