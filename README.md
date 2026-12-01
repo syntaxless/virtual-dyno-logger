@@ -97,7 +97,9 @@ The Dyno tab is the Virtual Dyno itself, a copy of syntaxless/virtual-dyno's pag
 (`App/Resources/Dyno`), so it opens with no signal and never counts as a site visit. **Open in Dyno** on a run (the Runs
 tab, or the Record screen right after a run) hands its log and track to the page's `dynoRun()` with no upload, and the
 page sends the shown pull's peaks back (`App/Dyno/DynoBridge.swift`), which the tab's title bar shows. The run's car goes along too: the dyno fills a field from the car's details only where the log, GPS, weather, a coast-down or your own typing didn't. The page's Print
-button opens the share sheet with the chart image. Links out of the page open in Safari.
+button opens the share sheet with the chart image. **Share chart** makes a 1080 x 1350 card (the car's photo, name,
+peaks and curves, `App/Dyno/ShareCard.swift`) and a dyno.turboloser.co link that carries the chart after the `#`, so
+anyone can open it in the dyno: no account, nothing stored on a server, and no GPS in it. Links out of the page open in Safari.
 
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
 `App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).

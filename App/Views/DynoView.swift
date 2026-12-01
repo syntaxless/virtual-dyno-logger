@@ -5,6 +5,13 @@ import WebKit
 /// (Runs tab, or the Record screen after a run) loads its log and track here with no upload.
 struct DynoView: View {
     @EnvironmentObject private var dyno: DynoBridge
+    @State private var sharing: SharePayload?
+    @State private var preparing = false
+
+    private struct SharePayload: Identifiable {
+        let id = UUID()
+        let items: [Any]
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +31,23 @@ struct DynoView: View {
             .padding(.vertical, 3)
             .background(Phosphor.fg)
 
+            if dyno.peaks != nil {
+                HStack(spacing: 12) {
+                    Button(preparing ? "Making the card..." : "Share chart") {
+                        preparing = true
+                        Task {
+                            if let items = await dyno.shareItems() { sharing = SharePayload(items: items) }
+                            preparing = false
+                        }
+                    }
+                    .buttonStyle(BracketButtonStyle())
+                    .disabled(preparing)
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .background(Phosphor.bg)
+            }
             if let e = dyno.loadError {
                 PromptLine(text: e, color: Phosphor.err)
                     .font(.vtBody)
@@ -36,6 +60,7 @@ struct DynoView: View {
         }
         .background(CRTBackground())
         .sheet(item: $dyno.shared) { ShareSheet(items: [$0.url]) }
+        .sheet(item: $sharing) { ShareSheet(items: $0.items) }
     }
 }
 

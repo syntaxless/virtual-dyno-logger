@@ -116,6 +116,28 @@ final class DynoBridge: NSObject, ObservableObject {
         save()
     }
 
+    /// The share sheet's items for the shown chart: the share card image and a dyno.turboloser.co link that carries the
+    /// chart itself. Nil when no pull is shown.
+    func shareItems() async -> [Any]? {
+        guard let peaks, pageReady else { return nil }
+        let value = try? await webView.callAsyncJavaScript(
+            "return {link: await dynoShareLink(name), curve: dynoCurve()}", arguments: ["name": runName ?? ""], contentWorld: .page)
+        guard let m = value as? [String: Any], let curve = m["curve"] as? [String: Any], let rows = curve["c"] as? [[Any]] else { return nil }
+        let d = { (x: Any) -> Double? in (x as? NSNumber)?.doubleValue }
+        let points = rows.enumerated().compactMap { i, r -> ShareCard.Point? in
+            guard r.count >= 4, let x = d(r[0]), let hp = d(r[1]), let w = d(r[3]) else { return nil }
+            return ShareCard.Point(id: i, x: x, hp: hp, torque: d(r[2]), wheel: w)
+        }
+        let session = runFolder.flatMap { f in AppServices.shared.sessions.sessions.first { $0.folder.lastPathComponent == f.lastPathComponent } }
+        let car = session?.summary?.vehicle ?? ""
+        let card = ShareCard(car: car, date: session?.summary?.start, axis: curve["u"] as? String ?? "RPM", points: points,
+                             peaks: peaks, photo: CarPhotos.image(for: car))
+        var items: [Any] = []
+        if let image = card.image() { items.append(image) }
+        if let link = (m["link"] as? String).flatMap(URL.init(string:)) { items.append(link) }
+        return items.isEmpty ? nil : items
+    }
+
     /// Writes the peaks into the run's session.json a second after the page stops changing them (a field being typed).
     private func save() {
         saveTask?.cancel()
