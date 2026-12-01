@@ -56,7 +56,7 @@ final class GarageSyncTests: XCTestCase {
         // Deleted on the phone but edited in Dragon Drive since: the edit wins and it comes back.
         XCTAssertEqual(merge(base, [car("B")], [car("A", curb: 3500), car("B")]).map(\.name), ["A", "B"])
         // Deleted in Dragon Drive but edited on the phone since: kept.
-        XCTAssertEqual(merge(base, [car("A", curb: 3500), car("B")], [car("A", curb: 3400)]).map(\.name), ["A", "B"])
+        XCTAssertEqual(merge(base, [car("A", curb: 3500), car("B")], [car("B")]).map(\.name), ["B", "A"])
     }
 
     func testPhotoTimes() {
