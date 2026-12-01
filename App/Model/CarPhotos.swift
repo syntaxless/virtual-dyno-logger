@@ -1,8 +1,32 @@
 import UIKit
 
-/// One photo per car in the garage, so cars are easy to tell apart. Kept on the phone only, in Application Support
-/// (not in Documents, so they don't show in the Files app next to the runs), named by the car's profile id.
+/// One photo per car in the garage, so cars are easy to tell apart. Kept in Application Support (not in Documents, so
+/// they don't show in the Files app next to the runs), named by the car's profile id. With garage sync on, it is also
+/// the car's cover photo in the Dragon Drive account, and `time(for:)`, when it was set, says which copy is newer.
 enum CarPhotos {
+    private static let timesKey = "carPhotoAt"
+
+    /// When the car's photo was set, in milliseconds since 1970 (Dragon Drive's `photoAt`), or nil with no photo.
+    static func time(for car: String) -> Double? {
+        guard image(for: car) != nil else { return nil }
+        return (UserDefaults.standard.dictionary(forKey: timesKey)?[VehicleProfiles.id(car)] as? NSNumber)?.doubleValue ?? 1
+    }
+
+    private static func setTime(_ t: Double?, for car: String) {
+        var m = UserDefaults.standard.dictionary(forKey: timesKey) ?? [:]
+        if let t { m[VehicleProfiles.id(car)] = t } else { m.removeValue(forKey: VehicleProfiles.id(car)) }
+        UserDefaults.standard.set(m, forKey: timesKey)
+    }
+
+    static func data(for car: String) -> Data? { try? Data(contentsOf: url(car)) }
+
+    /// Keeps a photo that came from the account as it is, with the account's time.
+    static func store(_ jpeg: Data, at time: Double, for car: String) {
+        guard !VehicleProfiles.id(car).isEmpty, UIImage(data: jpeg) != nil else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if (try? jpeg.write(to: url(car), options: .atomic)) != nil { setTime(time, for: car) }
+    }
+
     private static var dir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("CarPhotos", isDirectory: true)
@@ -26,9 +50,11 @@ enum CarPhotos {
         guard let data = small.jpegData(compressionQuality: 0.8) else { return }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try? data.write(to: url(car), options: .atomic)
+        setTime((Date().timeIntervalSince1970 * 1000).rounded(), for: car)
     }
 
     static func remove(for car: String) {
         try? FileManager.default.removeItem(at: url(car))
+        setTime(nil, for: car)
     }
 }

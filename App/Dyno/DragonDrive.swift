@@ -1,12 +1,14 @@
 import Foundation
 import Security
 
-/// Optional link to a Dragon Drive account (dragondrive.turboloser.co), so a run's dyno chart can go to the person's
-/// Dragon Drive feed. Dyno Logger has no feed, followers or comments of its own: posting writes one row to Dragon Drive's
-/// `drives` table with kind 'dyno' (dragon-drive supabase/dyno.sql), and Dragon Drive shows it.
+/// Optional link to a Dragon Drive account (dragondrive.turboloser.co), the one account shared by Dragon Drive, this app
+/// and the Virtual Dyno website. Signed in, the garage syncs with the account's (GarageSyncer, dragon-drive
+/// supabase/garage-sync.sql), and a run's dyno chart can go to the person's Dragon Drive feed. Dyno Logger has no feed,
+/// followers or comments of its own: posting writes one row to Dragon Drive's `drives` table with kind 'dyno'
+/// (dragon-drive supabase/dyno.sql), and Dragon Drive shows it.
 ///
-/// Sign-in is Dragon Drive's own email code (Supabase email OTP), for an existing account only: the code is in the same
-/// email Dragon Drive sends. The session is kept in the Keychain on this iPhone.
+/// Sign-in is Dragon Drive's own email code (Supabase email OTP); a new email makes a new account, which needs no
+/// @handle until it posts. The session is kept in the Keychain on this iPhone.
 @MainActor
 final class DragonDrive: ObservableObject {
     static let shared = DragonDrive()
@@ -40,26 +42,22 @@ final class DragonDrive: ObservableObject {
 
     // MARK: Sign-in
 
-    /// Emails a sign-in code to an existing Dragon Drive account.
+    /// Emails a sign-in code, making the account if the email has none yet.
     func sendCode(to email: String) async throws {
-        let (data, response) = try await request("auth/v1/otp", body: ["email": email, "create_user": false])
+        let (data, response) = try await request("auth/v1/otp", body: ["email": email, "create_user": true])
         guard ok(response) else {
             throw DriveError(message: Self.message(data) ?? "Dragon Drive couldn't send the code.")
         }
     }
 
-    /// Signs in with the code from the email, and checks the account has a Dragon Drive profile (a @handle), which a
-    /// post needs.
+    /// Signs in with the code from the email. Posting needs a Dragon Drive @handle; syncing the garage does not.
     func verify(email: String, code: String) async throws {
         let body: [String: Any] = ["type": "email", "email": email, "token": code.filter { !$0.isWhitespace }]
         let (data, response) = try await request("auth/v1/verify", body: body)
         guard ok(response), var s = Self.session(from: data, email: email) else {
             throw DriveError(message: Self.message(data) ?? "That code didn't work. Check it, or ask for a new one.")
         }
-        s.handle = try await handle(for: s)
-        guard s.handle != nil else {
-            throw DriveError(message: "This account has no @handle yet. Open Dragon Drive and pick one, then sign in here.")
-        }
+        s.handle = try? await handle(for: s)
         keep(s)
     }
 
@@ -69,10 +67,7 @@ final class DragonDrive: ObservableObject {
         guard ok(response), var s = Self.session(from: data, email: email) else {
             throw DriveError(message: Self.message(data) ?? "That email and password didn't work.")
         }
-        s.handle = try await handle(for: s)
-        guard s.handle != nil else {
-            throw DriveError(message: "This account has no @handle yet. Open Dragon Drive and pick one, then sign in here.")
-        }
+        s.handle = try? await handle(for: s)
         keep(s)
     }
 
@@ -103,7 +98,14 @@ final class DragonDrive: ObservableObject {
 
     /// Posts a run to the person's Dragon Drive feed. Posting the same run again replaces it.
     func post(_ run: Run, visibility: Visibility) async throws {
-        guard let token = try await accessToken() else { throw DriveError(message: "Sign in to Dragon Drive on the Profile tab first.") }
+        guard let token = try await accessToken(), var s = session else { throw DriveError(message: "Sign in to Dragon Drive on the Profile tab first.") }
+        if s.handle == nil, let h = try? await handle(for: s) {
+            s.handle = h
+            keep(s)
+        }
+        guard s.handle != nil else {
+            throw DriveError(message: "Posting needs a Dragon Drive @handle. Open Dragon Drive, pick one on your profile, then post again.")
+        }
         let p = run.peaks
         let curve: [[Any]] = Self.thin(run.curve, to: 80).map { row in
             row.map { v -> Any in
@@ -135,7 +137,91 @@ final class DragonDrive: ObservableObject {
         }
     }
 
+    // MARK: Garage
+
+    /// The account's garage as Dragon Drive stores it: `at` is its settingsAt (ms), `vehicles` the names in order and
+    /// `garage` each car's entry, kept whole so what this app doesn't know about goes back unchanged.
+    struct RemoteGarage {
+        var at: Double = 0
+        var vehicles: [String] = []
+        var garage: [String: Any] = [:]
+    }
+
+    /// Reads only the garage out of the account's Dragon Drive data, not its drives.
+    func fetchGarage() async throws -> RemoteGarage {
+        guard let token = try await accessToken(), let s = session else { throw DriveError(message: "Signed out of Dragon Drive.") }
+        let path = "rest/v1/snapshots?select=at:data-%3EsettingsAt,vehicles:data-%3Esettings-%3Evehicles,garage:data-%3Esettings-%3Egarage&user_id=eq." + s.user
+        let (data, response) = try await send(path, method: "GET", token: token)
+        guard ok(response), let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw DriveError(message: Self.message(data) ?? "Couldn't read the Dragon Drive garage.")
+        }
+        guard let row = rows.first else { return RemoteGarage() }
+        return RemoteGarage(at: (row["at"] as? NSNumber)?.doubleValue ?? 0,
+                            vehicles: (row["vehicles"] as? [Any])?.compactMap { $0 as? String } ?? [],
+                            garage: row["garage"] as? [String: Any] ?? [:])
+    }
+
+    enum PutResult: String { case ok, stale, none }
+
+    /// Replaces the account's garage, only if nothing changed it since `baseAt` (garage-sync.sql's garage_put).
+    func putGarage(baseAt: Double, at: Double, vehicles: [String], garage: [String: Any]) async throws -> PutResult {
+        guard let token = try await accessToken() else { throw DriveError(message: "Signed out of Dragon Drive.") }
+        let body: [String: Any] = ["base_at": baseAt, "at": at, "vehicles": vehicles, "garage": garage]
+        let (data, response) = try await request("rest/v1/rpc/garage_put", body: body, token: token)
+        guard ok(response) else {
+            let m = Self.message(data) ?? ""
+            if m.contains("garage_put") || (response as? HTTPURLResponse)?.statusCode == 404 {
+                throw DriveError(message: "Dragon Drive isn't ready for garage sync yet (its garage-sync.sql hasn't been run).")
+            }
+            throw DriveError(message: m.isEmpty ? "Dragon Drive didn't take the garage. It will try again." : m)
+        }
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\" \n"))
+        return PutResult(rawValue: text) ?? .ok
+    }
+
+    /// A car's cover photo in the account's private photo store, where Dragon Drive keeps it ("veh:<name>").
+    private func coverPath(_ car: String, _ user: String) -> String {
+        // Dragon Drive names the file with encodeURIComponent, so the same characters are left alone here.
+        let keep = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")
+        return user + "/" + (("veh:" + car).addingPercentEncoding(withAllowedCharacters: keep) ?? car)
+    }
+
+    func downloadCover(_ car: String) async throws -> Data? {
+        guard let token = try await accessToken(), let s = session else { return nil }
+        let (data, response) = try await send("storage/v1/object/authenticated/photos/" + coverPath(car, s.user), method: "GET", token: token)
+        return ok(response) && !data.isEmpty ? data : nil
+    }
+
+    func uploadCover(_ car: String, jpeg: Data) async throws -> Bool {
+        guard let token = try await accessToken(), let s = session else { return false }
+        let (_, response) = try await send("storage/v1/object/photos/" + coverPath(car, s.user), method: "POST", token: token,
+                                           body: jpeg, headers: ["Content-Type": "image/jpeg", "x-upsert": "true"])
+        return ok(response)
+    }
+
+    func deleteCover(_ car: String) async {
+        guard let token = try? await accessToken(), let s = session else { return }
+        let id = s.user + "/veh:" + car
+        let body = try? JSONSerialization.data(withJSONObject: ["prefixes": [id]])
+        _ = try? await send("storage/v1/object/photos", method: "DELETE", token: token, body: body,
+                            headers: ["Content-Type": "application/json"])
+    }
+
     // MARK: Plumbing
+
+    private func send(_ path: String, method: String, token: String, body: Data? = nil,
+                      headers: [String: String] = [:]) async throws -> (Data, URLResponse) {
+        var r = URLRequest(url: URL(string: Self.url.absoluteString + "/" + path)!)
+        r.httpMethod = method
+        r.timeoutInterval = 30
+        r.setValue(Self.key, forHTTPHeaderField: "apikey")
+        r.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        for (k, v) in headers { r.setValue(v, forHTTPHeaderField: k) }
+        r.httpBody = body
+        do { return try await URLSession.shared.data(for: r) } catch {
+            throw DriveError(message: "Couldn't reach Dragon Drive. Check the connection and try again.")
+        }
+    }
 
     private func keep(_ s: Session?) {
         session = s

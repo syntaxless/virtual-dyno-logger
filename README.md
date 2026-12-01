@@ -107,6 +107,17 @@ of up to 80 points, the chart link and the conditions line, no GPS) to the perso
 with kind `dyno`, for followers or everyone. Posting a run again replaces its post. The logger has no feed of its own.
 Dragon Drive needs its `supabase/dyno.sql` run once before the first post.
 
+**One account, one garage** (1.2 build 5): the Dragon Drive account is the one account for the logger, Dragon Drive and
+the Virtual Dyno website, and a new email makes one from the Profile tab (no @handle needed until you post). Signed in,
+with **Sync my garage** on, `App/Dyno/GarageSyncer.swift` keeps the garage the same in all three: it reads only the
+garage out of the account (`snapshots.data.settings`), merges it with the phone's (`GarageSync.merge` in Core: three-way,
+field by field, against the garage after the last sync; when both sides changed a field the later edit wins; a delete
+loses to an edit made since), sends newer car photos to Dragon Drive's private photo store as the car's cover
+(`veh:<name>`), and writes the garage back with Dragon Drive's `garage_put` (`supabase/garage-sync.sql`, a
+compare-and-set that never touches drives). Dragon Drive stores the fields in metric (`curbKg loadKg tankL cd areaM2 crr
+lossPct pedPct rpmPerMph`). It syncs on sign-in, when the app comes to the front, on the Profile tab and two seconds after
+an edit, and never while a run records. Cars made here start private on the Dragon Drive profile.
+
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
 `App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
 

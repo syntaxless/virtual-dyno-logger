@@ -10,6 +10,7 @@ struct ProfileView: View {
     @AppStorage("useGoPro") private var useGoPro = true
     @AppStorage("fetchWeather") private var fetchWeather = true
     @AppStorage("guideCoasts") private var guideCoasts = true
+    @ObservedObject private var syncer = GarageSyncer.shared
     @State private var newCar = ""
     @State private var editing: Car?
     @State private var deleting: Car?
@@ -31,6 +32,7 @@ struct ProfileView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
+        .onAppear { syncer.syncSoon(after: 0) }
         .sheet(item: $editing, onDismiss: { profilesChanged += 1 }) { VehicleProfileView(vehicle: $0.id) }
         .confirmationDialog("Delete \(deleting?.id ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { car in
@@ -47,7 +49,7 @@ struct ProfileView: View {
                     .foregroundStyle(Phosphor.mut)
             }
             ForEach(cars, id: \.self) { car in row(car) }
-                .id(profilesChanged)
+                .id("\(profilesChanged)-\(syncer.revision)")
             HStack(spacing: 8) {
                 TextField("", text: $newCar, prompt: Text("New car, e.g. Golf R").foregroundColor(Phosphor.mut))
                     .focused($typing)
@@ -123,6 +125,7 @@ struct ProfileView: View {
             list.append(name)
             garage = Garage.join(list)
             if vehicle.isEmpty { vehicle = name }
+            GarageSyncer.shared.touched()
         }
         newCar = ""
         typing = false
@@ -135,6 +138,7 @@ struct ProfileView: View {
         garage = Garage.join(list)
         if Garage.same(car, vehicle) { vehicle = list.first ?? "" }
         deleting = nil
+        GarageSyncer.shared.touched()
     }
 }
 
@@ -178,6 +182,8 @@ struct HandsFreePanel: View {
 /// itself has no feed or followers.
 struct DragonDrivePanel: View {
     @ObservedObject private var dd = DragonDrive.shared
+    @ObservedObject private var syncer = GarageSyncer.shared
+    @AppStorage(GarageSyncer.enabledKey) private var syncGarage = true
     @State private var email = ""
     @State private var code = ""
     @State private var sent = false
@@ -195,13 +201,24 @@ struct DragonDrivePanel: View {
                     Text("[ OK ]").foregroundStyle(Phosphor.fg)
                     Text("Signed in as " + (s.handle.map { "@" + $0 } ?? s.email) + ".").foregroundStyle(Phosphor.mut)
                 }
-                Text("Post to Dragon Drive in the Dyno tab puts the shown chart in your Dragon Drive feed.")
+                Toggle("Sync my garage", isOn: $syncGarage).toggleStyle(BracketToggleStyle())
+                    .onChange(of: syncGarage) { if syncGarage { syncer.syncSoon(after: 0) } }
+                Text(syncGarage ? "Your cars, their details and photos stay the same here, in Dragon Drive and on the Virtual Dyno "
+                                  + "website. Cars added here start private on your Dragon Drive profile."
+                                : "Your garage stays on this iPhone.")
+                    .font(.vtCaption).foregroundStyle(Phosphor.mut)
+                if syncGarage, let st = syncer.status {
+                    PromptLine(text: st, color: syncer.failed ? Phosphor.err : Phosphor.mut)
+                }
+                Text(s.handle == nil ? "To post a run's chart to the Dragon Drive feed, pick a @handle in Dragon Drive first."
+                                     : "Post to Dragon Drive in the Dyno tab puts the shown chart in your Dragon Drive feed.")
                     .foregroundStyle(Phosphor.mut)
-                Button("Sign out") { dd.signOut(); sent = false; code = ""; password = ""; message = nil }
+                Button("Sign out") { dd.signOut(); syncer.signedOut(); sent = false; code = ""; password = ""; message = nil }
                     .buttonStyle(BracketButtonStyle())
             } else {
-                Text("Optional. Sign in with your Dragon Drive account to post a run's dyno chart to your Dragon Drive feed. "
-                     + "Nothing is posted unless you tap Post.")
+                Text("Optional. One account for Dyno Logger, Dragon Drive and the Virtual Dyno website: sign in to keep your "
+                     + "garage the same in all three and to post a run's dyno chart to your Dragon Drive feed. Nothing is "
+                     + "posted unless you tap Post.")
                     .foregroundStyle(Phosphor.mut)
                 TextField("", text: $email, prompt: Text("Dragon Drive email").foregroundColor(Phosphor.mut))
                     .focused($field, equals: 0)
@@ -241,7 +258,8 @@ struct DragonDrivePanel: View {
                 } }
                 Button(usePassword ? "Use an emailed code instead" : "Use a password instead") { usePassword.toggle(); message = nil }
                     .buttonStyle(BracketButtonStyle(color: Phosphor.mut))
-                Text("No account? Make one at dragondrive.turboloser.co and pick a @handle first.")
+                Text("No account? Enter your email and the code makes one. By making an account you agree to Dragon Drive's "
+                     + "Terms and Privacy Policy at dragondrive.turboloser.co.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
             if let message {
@@ -275,6 +293,7 @@ struct DragonDrivePanel: View {
         Task {
             do {
                 try await dd.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
+                syncer.syncSoon(after: 0)
                 failed = false
                 message = nil
                 password = ""
@@ -291,6 +310,7 @@ struct DragonDrivePanel: View {
         Task {
             do {
                 try await dd.verify(email: email.trimmingCharacters(in: .whitespaces), code: code)
+                syncer.syncSoon(after: 0)
                 failed = false
                 message = nil
                 code = ""
