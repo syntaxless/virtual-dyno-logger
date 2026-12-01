@@ -1,3 +1,4 @@
+import DynoLoggerCore
 import Foundation
 import UIKit
 import WebKit
@@ -40,7 +41,7 @@ final class DynoBridge: NSObject, ObservableObject {
 
     private(set) lazy var webView: WKWebView = makeWebView()
     private var pageReady = false
-    private var pending: [String: String]?
+    private var pending: (files: [String: String], car: [String: Double])?
     private var downloading: URL?
 
     static var pageURL: URL? { Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Dyno") }
@@ -56,6 +57,12 @@ final class DynoBridge: NSObject, ObservableObject {
             run["gpx"] = text
             run["gpxName"] = gpx.lastPathComponent
         }
+        var car: [String: Double] = [:]
+        if let name = session.summary?.vehicle {
+            // Today's garage preset for the car, with the weight and drag the run was recorded with on top.
+            car = VehicleProfiles.profile(for: name)?.dynoFields ?? [:]
+            car.merge(session.summary?.vehicleProfile?.dynoFields ?? [:]) { _, recorded in recorded }
+        }
         guard !run.isEmpty else {
             loadError = "\(session.name) has no log or track to load."
             openCount += 1
@@ -64,15 +71,17 @@ final class DynoBridge: NSObject, ObservableObject {
         loadError = nil
         runName = session.name
         peaks = nil
-        pending = run
+        pending = (run, car)
         openCount += 1
         _ = webView
         send()
     }
 
     private func send() {
-        guard pageReady, let run = pending else { return }
+        guard pageReady, let p = pending else { return }
         pending = nil
+        var run: [String: Any] = p.files
+        if !p.car.isEmpty { run["car"] = p.car }
         webView.callAsyncJavaScript("return typeof dynoRun === 'function' && dynoRun(run)", arguments: ["run": run],
                                     in: nil, in: .page) { [weak self] result in
             if case .success(let ok) = result, ok as? Bool == true { return }

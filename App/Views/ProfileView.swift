@@ -33,14 +33,14 @@ struct ProfileView: View {
                             titleVisibility: .visible, presenting: deleting) { car in
             Button("Delete car", role: .destructive) { delete(car.id) }
         } message: { _ in
-            Text("Its weight and drag go too. Runs already saved keep theirs.")
+            Text("Its photo and settings go too. Runs already saved keep theirs.")
         }
     }
 
     private var garagePanel: some View {
         Panel(title: "Garage") {
             if cars.isEmpty {
-                Text("No cars yet. Add one, and its name goes on every run's files and its weight and drag into every log.")
+                Text("No cars yet. Add one, and its name goes on every run's files and its details go to the dyno with every run.")
                     .foregroundStyle(Phosphor.mut)
             }
             ForEach(cars, id: \.self) { car in row(car) }
@@ -69,9 +69,18 @@ struct ProfileView: View {
             Button { vehicle = car } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(current ? "[*]" : "[ ]").foregroundStyle(current ? Phosphor.fg : Phosphor.dim)
+                    if let photo = CarPhotos.image(for: car) {
+                        Image(uiImage: photo)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 56, height: 40)
+                            .clipped()
+                            .overlay(Rectangle().stroke(current ? Phosphor.fg : Phosphor.dim, lineWidth: 1))
+                            .accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(car).foregroundStyle(current ? Phosphor.hi : Phosphor.fg)
-                        Text(Garage.summary(for: car) ?? "No weight or drag yet")
+                        Text(Garage.summary(for: car) ?? "No details yet")
                             .font(.vtCaption).foregroundStyle(Phosphor.mut)
                     }
                     Spacer(minLength: 0)
@@ -119,6 +128,7 @@ struct ProfileView: View {
     private func delete(_ car: String) {
         let list = cars.filter { !Garage.same($0, car) }
         VehicleProfiles.remove(for: car)
+        CarPhotos.remove(for: car)
         garage = Garage.join(list)
         if Garage.same(car, vehicle) { vehicle = list.first ?? "" }
         deleting = nil

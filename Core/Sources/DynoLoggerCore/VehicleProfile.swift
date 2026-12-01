@@ -12,21 +12,41 @@ public struct VehicleProfile: Codable, Equatable, Sendable {
     public var tankGallons: Double?
     public var dragCoefficient: Double?
     public var frontalAreaM2: Double?
+    /// The rest of the Virtual Dyno's per-car fields (Car & Conditions), sent to the app's Dyno tab with each run. The
+    /// dyno fills a field from these only when nothing measured it.
+    public var rollingResistance: Double?
+    /// Drivetrain loss, %.
+    public var drivetrainLossPercent: Double?
+    /// The dyno's "Throttle Position >= (%)": how far down the pedal must be for a pull to count.
+    public var throttlePercent: Double?
+    /// RPM per MPH in the gear you pull in, for GPS-only runs (no OBD-II), so the dyno can show RPM and torque.
+    public var rpmPerMPH: Double?
+    /// Wheel and tire size as written on the sidewall, such as "245/40R18". For reference; the dyno doesn't use it yet.
+    public var tireSize: String?
 
     /// Gasoline, about 0.73 kg per litre.
     public static let fuelLbPerGallon = 6.1
 
     public init(curbWeightLb: Double? = nil, driverCargoLb: Double? = nil, tankGallons: Double? = nil,
-                dragCoefficient: Double? = nil, frontalAreaM2: Double? = nil) {
+                dragCoefficient: Double? = nil, frontalAreaM2: Double? = nil, rollingResistance: Double? = nil,
+                drivetrainLossPercent: Double? = nil, throttlePercent: Double? = nil, rpmPerMPH: Double? = nil,
+                tireSize: String? = nil) {
         self.curbWeightLb = curbWeightLb
         self.driverCargoLb = driverCargoLb
         self.tankGallons = tankGallons
         self.dragCoefficient = dragCoefficient
         self.frontalAreaM2 = frontalAreaM2
+        self.rollingResistance = rollingResistance
+        self.drivetrainLossPercent = drivetrainLossPercent
+        self.throttlePercent = throttlePercent
+        self.rpmPerMPH = rpmPerMPH
+        self.tireSize = tireSize
     }
 
     public var isEmpty: Bool {
         curbWeightLb == nil && driverCargoLb == nil && tankGallons == nil && dragCoefficient == nil && frontalAreaM2 == nil
+            && rollingResistance == nil && drivetrainLossPercent == nil && throttlePercent == nil && rpmPerMPH == nil
+            && (tireSize ?? "").isEmpty
     }
 
     /// The car's weight at a fuel level (%): the full-tank curb weight less the missing fuel. With no fuel level or no
@@ -42,6 +62,23 @@ public struct VehicleProfile: Codable, Equatable, Sendable {
         func r(_ x: Double?, _ lo: Double, _ hi: Double) -> Double? { x.flatMap { $0.isFinite && $0 >= lo && $0 <= hi ? $0 : nil } }
         return VehicleProfile(curbWeightLb: r(curbWeightLb, 500, 15000), driverCargoLb: r(driverCargoLb, 0, 3000),
                               tankGallons: r(tankGallons, 1, 60), dragCoefficient: r(dragCoefficient, 0.1, 1.5),
-                              frontalAreaM2: r(frontalAreaM2, 0.5, 8))
+                              frontalAreaM2: r(frontalAreaM2, 0.5, 8), rollingResistance: r(rollingResistance, 0.004, 0.03),
+                              drivetrainLossPercent: r(drivetrainLossPercent, 0, 40), throttlePercent: r(throttlePercent, 30, 100),
+                              rpmPerMPH: r(rpmPerMPH, 10, 250),
+                              tireSize: tireSize.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : String($0.prefix(24)) })
+    }
+
+    /// The Virtual Dyno's field ids and values for this car (its Car & Conditions fields), for the app's Dyno tab.
+    public var dynoFields: [String: Double] {
+        var f: [String: Double] = [:]
+        f["curb"] = curbWeightLb
+        f["load"] = driverCargoLb
+        f["cd"] = dragCoefficient
+        f["area"] = frontalAreaM2
+        f["crr"] = rollingResistance
+        f["loss"] = drivetrainLossPercent
+        f["ped"] = throttlePercent
+        f["rpmpm"] = rpmPerMPH
+        return f
     }
 }

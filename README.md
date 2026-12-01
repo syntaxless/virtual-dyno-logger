@@ -71,7 +71,7 @@ Other GPX readers skip them.
 ## Recording a pull
 
 Connect the devices you have on the Devices tab (they reconnect on their own after that), add your car in the
-garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Weight & drag** once. The
+garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Car details** once: a photo, weight, drag, and the rest of the dyno's per-car fields (rolling resistance, drivetrain loss, throttle position for a pull, RPM per MPH for GPS-only runs) plus tire size. The
 current car names every run's files and puts its weight and drag in the log; switch cars on the Record screen or in
 the garage. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
 fills and from what; anything missing is typed in the dyno.
@@ -96,7 +96,7 @@ give roughly 10-25 rows a second through a good adapter; older protocols are muc
 The Dyno tab is the Virtual Dyno itself, a copy of syntaxless/virtual-dyno's page bundled in the app
 (`App/Resources/Dyno`), so it opens with no signal and never counts as a site visit. **Open in Dyno** on a run (the Runs
 tab, or the Record screen right after a run) hands its log and track to the page's `dynoRun()` with no upload, and the
-page sends the shown pull's peaks back (`App/Dyno/DynoBridge.swift`), which the tab's title bar shows. The page's Print
+page sends the shown pull's peaks back (`App/Dyno/DynoBridge.swift`), which the tab's title bar shows. The run's car goes along too: the dyno fills a field from the car's details only where the log, GPS, weather, a coast-down or your own typing didn't. The page's Print
 button opens the share sheet with the chart image. Links out of the page open in Safari.
 
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit

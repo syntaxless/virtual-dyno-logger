@@ -273,6 +273,13 @@ final class VehicleProfileTests: XCTestCase {
     func testSanitizedDropsTypos() {
         let p = VehicleProfile(curbWeightLb: 33000, driverCargoLb: 200, tankGallons: 0, dragCoefficient: 32, frontalAreaM2: 2.2).sanitized()
         XCTAssertEqual(p, VehicleProfile(driverCargoLb: 200, frontalAreaM2: 2.2))
+        let q = VehicleProfile(rollingResistance: 0.2, drivetrainLossPercent: 18, throttlePercent: 5, rpmPerMPH: 70, tireSize: "  ").sanitized()
+        XCTAssertEqual(q, VehicleProfile(drivetrainLossPercent: 18, rpmPerMPH: 70))
+        XCTAssertEqual(q.dynoFields, ["loss": 18, "rpmpm": 70])
+        XCTAssertTrue(VehicleProfile(tireSize: "").isEmpty)
+        // A profile saved by 1.1, before these fields, still decodes.
+        let old = try! JSONDecoder().decode(VehicleProfile.self, from: Data(#"{"curbWeightLb":3300,"dragCoefficient":0.32}"#.utf8))
+        XCTAssertEqual(old, VehicleProfile(curbWeightLb: 3300, dragCoefficient: 0.32))
     }
 
     func testProfileAndFuelColumns() {

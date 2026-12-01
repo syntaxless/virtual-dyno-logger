@@ -219,11 +219,11 @@ struct RecordView: View {
     }
 
     private var profileText: String {
-        guard !editingProfile, let p = VehicleProfiles.profile(for: vehicle) else { return "Weight & drag" }
+        guard !editingProfile, let p = VehicleProfiles.profile(for: vehicle) else { return "Car details" }
         var parts: [String] = []
         if let w = p.curbWeightLb { parts.append("\(Int(w + (p.driverCargoLb ?? 0))) lb") }
         if let c = p.dragCoefficient { parts.append(String(format: "Cd %.2f", c)) }
-        return parts.isEmpty ? "Weight & drag" : "Weight & drag: " + parts.joined(separator: ", ")
+        return parts.isEmpty ? "Car details" : "Car details: " + parts.joined(separator: ", ")
     }
 
     private var baroText: String {
