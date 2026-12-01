@@ -29,6 +29,11 @@ public struct SessionSummary: Codable, Equatable, Sendable {
     public var accessport: AttachedLog?
     /// What the Virtual Dyno (the app's Dyno tab) made of this run, with the settings it last showed.
     public var dyno: DynoPeaks?
+    /// The dyno's Car & Conditions fields for this run and where each value came from (log, GPS, weather, coast-down,
+    /// garage, typed or default), as it last showed them.
+    public var dynoFields: [DynoField]?
+    /// The dyno's coast-down line for this run (what it fitted, or why it did not), if it found a coast.
+    public var dynoCoast: String?
 
     /// The peaks of the pull the dyno showed. `axis` is "RPM", or "MPH" for a GPS-only run.
     public struct DynoPeaks: Codable, Equatable, Sendable {
@@ -107,6 +112,8 @@ public struct SessionSummary: Codable, Equatable, Sendable {
         vehicleProfile = try c.decodeIfPresent(VehicleProfile.self, forKey: .vehicleProfile)
         accessport = try c.decodeIfPresent(AttachedLog.self, forKey: .accessport)
         dyno = try c.decodeIfPresent(DynoPeaks.self, forKey: .dyno)
+        dynoFields = try c.decodeIfPresent([DynoField].self, forKey: .dynoFields)
+        dynoCoast = try c.decodeIfPresent(String.self, forKey: .dynoCoast)
     }
 }
 
