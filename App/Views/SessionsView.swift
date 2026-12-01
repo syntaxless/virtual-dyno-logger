@@ -7,7 +7,7 @@ struct SessionsView: View {
 
     var body: some View {
         NavigationStack {
-            TerminalScreen(path: "logger/runs", command: "ls -t Sessions/", status: "\(store.sessions.count) runs") {
+            TerminalScreen(path: "logger/runs", status: "\(store.sessions.count) runs") {
                 if store.sessions.isEmpty {
                     PromptLine(text: "No runs yet. Record one on the Record tab and it shows up here.")
                 }
@@ -67,7 +67,7 @@ struct SessionDetail: View {
     let session: StoredSession
 
     var body: some View {
-        TerminalScreen(path: "logger/runs", command: "cd \(session.name)") {
+        TerminalScreen(path: "logger/runs/\(session.name)") {
             Panel(title: "Files") {
                 if let log = session.engineLog {
                     ShareLink(item: log) { fileLabel(log, box: "Cobb Accessport log") }.buttonStyle(.plain)
