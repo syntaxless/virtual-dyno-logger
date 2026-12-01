@@ -101,6 +101,12 @@ button opens the share sheet with the chart image. **Share chart** makes a 1080 
 peaks and curves, `App/Dyno/ShareCard.swift`) and a dyno.turboloser.co link that carries the chart after the `#`, so
 anyone can open it in the dyno: no account, nothing stored on a server, and no GPS in it. Links out of the page open in Safari.
 
+**Dragon Drive** (optional, `App/Dyno/DragonDrive.swift`): sign in on the Profile tab with a Dragon Drive account (an
+emailed code, or a password), and the Dyno tab gets **Post to Dragon Drive**, which writes the shown pull (peaks, a curve
+of up to 80 points, the chart link and the conditions line, no GPS) to the person's Dragon Drive feed as a `drives` row
+with kind `dyno`, for followers or everyone. Posting a run again replaces its post. The logger has no feed of its own.
+Dragon Drive needs its `supabase/dyno.sql` run once before the first post.
+
 Refresh the copy before each release from a checkout of the dyno: `tools/bundle_dyno.sh ../virtual-dyno`, then commit
 `App/Resources/Dyno` (its `VERSION` file holds the dyno commit it came from).
 

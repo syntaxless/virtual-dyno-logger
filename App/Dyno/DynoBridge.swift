@@ -138,6 +138,24 @@ final class DynoBridge: NSObject, ObservableObject {
         return items.isEmpty ? nil : items
     }
 
+    /// The shown pull as a Dragon Drive post: peaks, curve, chart link and the conditions line under the graph.
+    func dragonDriveRun() async -> DragonDrive.Run? {
+        guard let peaks, pageReady, let folder = runFolder else { return nil }
+        let value = try? await webView.callAsyncJavaScript(
+            "const c = dynoCurve(); return {link: await dynoShareLink(name), curve: c && c.c, k: (document.getElementById('cond') || {}).textContent || ''}",
+            arguments: ["name": runName ?? ""], contentWorld: .page)
+        guard let m = value as? [String: Any], let rows = m["curve"] as? [[Any]] else { return nil }
+        let curve = rows.map { r in r.map { ($0 as? NSNumber)?.doubleValue } }
+        let session = AppServices.shared.sessions.sessions.first { $0.folder.lastPathComponent == folder.lastPathComponent }
+        let car = session?.summary?.vehicle ?? ""
+        let start = session?.summary?.start ?? Date()
+        let f = DateFormatter()
+        f.dateFormat = "MMM d"
+        let title = (car.isEmpty ? "Dyno run" : car + " dyno run") + ", " + f.string(from: start)
+        return DragonDrive.Run(id: folder.lastPathComponent, title: title, vehicle: car, start: start, peaks: peaks, curve: curve,
+                               link: m["link"] as? String, conditions: m["k"] as? String)
+    }
+
     /// Writes the peaks into the run's session.json a second after the page stops changing them (a field being typed).
     private func save() {
         saveTask?.cancel()

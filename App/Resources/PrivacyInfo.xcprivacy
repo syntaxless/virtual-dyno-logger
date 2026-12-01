@@ -6,6 +6,10 @@
   fetch the weather for a run (a switch on the Record screen, on by default) it sends the location rounded to 0.01
   degree (about 1 km) to Open-Meteo, at the start and end of a run. That is declared as Coarse Location, for App
   Functionality, not linked to the person and not used for tracking.
+  Since 1.2 there is an optional Dragon Drive sign-in (Profile tab): the email address goes to Dragon Drive's
+  Supabase project to send a sign-in code, and a dyno chart the person chooses to post (peaks, curve, car name) goes to
+  their Dragon Drive account. Declared as Email Address, User ID and Other User Content, linked to the person, for
+  App Functionality, not used for tracking.
   Required-reason APIs: UserDefaults (vehicle name, GoPro toggle, remembered Bluetooth devices), reason CA92.1
   (read and written by the app itself only). Add an entry here if the app starts using another required-reason API
   (file timestamps, system boot time, disk space, active keyboards).
@@ -23,6 +27,42 @@
 			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>

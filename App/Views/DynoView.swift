@@ -7,6 +7,10 @@ struct DynoView: View {
     @EnvironmentObject private var dyno: DynoBridge
     @State private var sharing: SharePayload?
     @State private var preparing = false
+    @ObservedObject private var dd = DragonDrive.shared
+    @State private var asking = false
+    @State private var posting = false
+    @State private var posted: String?
 
     private struct SharePayload: Identifiable {
         let id = UUID()
@@ -42,11 +46,24 @@ struct DynoView: View {
                     }
                     .buttonStyle(BracketButtonStyle())
                     .disabled(preparing)
+                    if dd.signedIn {
+                        Button(posting ? "Posting..." : "Post to Dragon Drive") { asking = true }
+                            .buttonStyle(BracketButtonStyle())
+                            .disabled(posting)
+                    }
                     Spacer()
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 4)
                 .background(Phosphor.bg)
+            }
+            if let posted {
+                PromptLine(text: posted, color: posted.hasPrefix("Posted") ? Phosphor.fg : Phosphor.err)
+                    .font(.vtBody)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Phosphor.bg)
             }
             if let e = dyno.loadError {
                 PromptLine(text: e, color: Phosphor.err)
@@ -61,6 +78,32 @@ struct DynoView: View {
         .background(CRTBackground())
         .sheet(item: $dyno.shared) { ShareSheet(items: [$0.url]) }
         .sheet(item: $sharing) { ShareSheet(items: $0.items) }
+        .confirmationDialog("Post this chart to your Dragon Drive feed?", isPresented: $asking, titleVisibility: .visible) {
+            Button("Post for followers") { post(.followers) }
+            Button("Post for everyone") { post(.public) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Dragon Drive gets the shown pull's peaks, its curve and the chart link. No GPS track is posted.")
+        }
+        .onChange(of: dyno.runName) { posted = nil }
+    }
+
+    private func post(_ visibility: DragonDrive.Visibility) {
+        posting = true
+        posted = nil
+        Task {
+            if let run = await dyno.dragonDriveRun() {
+                do {
+                    try await dd.post(run, visibility: visibility)
+                    posted = "Posted to your Dragon Drive feed" + (visibility == .public ? " for everyone." : " for your followers.")
+                } catch {
+                    posted = error.localizedDescription
+                }
+            } else {
+                posted = "There's no pull on the dyno to post."
+            }
+            posting = false
+        }
     }
 }
 
