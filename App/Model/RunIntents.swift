@@ -14,8 +14,9 @@ import UIKit
 // waits a few seconds for them. The one case that needs the app on screen: no Bluetooth GPS and location set to While
 // Using, because iOS lets such an app start the iPhone's GPS only on screen. Then Siri asks to open the app.
 
+/// Shared by Siri and the car screen (CarPlay.swift).
 @MainActor
-private enum Hands {
+enum Hands {
     static var app: AppServices { AppServices.shared }
 
     /// Waits up to `seconds` for each kind of remembered device to come up. Returns what is connected.

@@ -20,7 +20,7 @@ targets:
     platform: iOS
     sources:
       - path: App
-        excludes: ["Resources/PrivacyInfo.xcprivacy", "Resources/Dyno/**", "Resources/Dyno"]
+        excludes: ["Resources/PrivacyInfo.xcprivacy", "Resources/Dyno/**", "Resources/Dyno", "DynoLogger.entitlements"]
       # The bundled Virtual Dyno page (tools/bundle_dyno.sh) keeps its folder, so index.html finds fonts/ beside it.
       - path: App/Resources/Dyno
         type: folder
@@ -41,6 +41,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # CarPlay Driving Task (App/CarPlay/CarPlay.swift). Automatic signing adds it to the App ID's profiles.
+        CODE_SIGN_ENTITLEMENTS: App/DynoLogger.entitlements
     info:
       path: App/Info.plist
       properties:
@@ -73,6 +75,14 @@ targets:
           Dyno uses to correct power for the air and the hill.
         # The run on the lock screen and in the Dynamic Island (App/Shared/RunActivity.swift, RunWidget/).
         NSSupportsLiveActivities: true
+        # The car screen (App/CarPlay/CarPlay.swift). SwiftUI still makes the phone's window scene itself.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay
+                UISceneClassName: CPTemplateApplicationScene
+                UISceneDelegateClassName: DLCarPlaySceneDelegate
         UIBackgroundModes: [bluetooth-central, location]
         # Siri's short name for the app, so "Start dyno" and "End dyno" work (RunIntents.swift).
         INAlternativeAppNames:
