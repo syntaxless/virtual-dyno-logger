@@ -1,5 +1,6 @@
 import DynoLoggerCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SessionsView: View {
     @EnvironmentObject private var store: SessionStore
@@ -7,7 +8,7 @@ struct SessionsView: View {
 
     var body: some View {
         NavigationStack {
-            TerminalScreen(path: "logger/runs", command: "ls -t Sessions/", status: "\(store.sessions.count) runs") {
+            TerminalScreen(path: "logger/runs", status: "\(store.sessions.count) runs") {
                 if store.sessions.isEmpty {
                     PromptLine(text: "No runs yet. Record one on the Record tab and it shows up here.")
                 }
@@ -19,7 +20,7 @@ struct SessionsView: View {
                         }
                 }
                 if !store.sessions.isEmpty {
-                    PromptLine(text: "Tap a run to share its files with the Virtual Dyno. Touch and hold to delete.")
+                    PromptLine(text: "Tap a run to open it in the Dyno tab or share its files. Touch and hold to delete.")
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -43,7 +44,7 @@ struct SessionsView: View {
         guard let m = s.summary else { return "" }
         let secs = Int(m.end.timeIntervalSince(m.start))
         return "\(secs / 60):\(String(format: "%02d", secs % 60)) · \(m.engineRows) OBD rows · \(m.trackPoints) GPS points"
-            + (m.goProRecorded ? " · video" : "")
+            + (m.goProRecorded ? " · video" : "") + (m.dyno.map { " · " + $0.short } ?? "")
     }
 }
 
@@ -62,12 +63,18 @@ private struct RunRowStyle: ButtonStyle {
 
 struct SessionDetail: View {
     @EnvironmentObject private var store: SessionStore
+    @EnvironmentObject private var dyno: DynoBridge
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
+    @State private var importing = false
+    @State private var attachMessage: String?
+    @State private var attachFailed = false
     let session: StoredSession
 
+    private var current: StoredSession { store.sessions.first { $0.id == session.id } ?? session }
+
     var body: some View {
-        TerminalScreen(path: "logger/runs", command: "cd \(session.name)") {
+        TerminalScreen(path: "logger/runs/\(session.name)") {
             Panel(title: "Files") {
                 if let log = session.engineLog {
                     ShareLink(item: log) { fileLabel(log, box: "Cobb Accessport log") }.buttonStyle(.plain)
@@ -79,8 +86,33 @@ struct SessionDetail: View {
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
 
-            Link(destination: SessionsView.dyno) { Text("Open the Virtual Dyno") }
+            Panel(title: "Accessport") {
+                if let a = current.summary?.accessport {
+                    Text("\(a.file) is merged into the log: its RPM, speed, pedal and boost, with this run's weather, barometer, "
+                         + "fuel and weight columns added. " + lineUp(a))
+                        .font(.vtSmall).foregroundStyle(Phosphor.mut)
+                    Button("Take the Accessport log off") {
+                        try? SessionFiles.detachAccessport(from: session.folder)
+                        store.reload()
+                        attachMessage = nil
+                    }
+                    .buttonStyle(BracketButtonStyle())
+                } else {
+                    Text("Logged this run with a Cobb Accessport too? Copy the log off it (Accessport Manager, or the AP's USB) "
+                         + "to Files, then attach it. Its boost is the car's own sensor, which OBD-II can't read past about 23 psi.")
+                        .font(.vtSmall).foregroundStyle(Phosphor.mut)
+                }
+                Button(current.summary?.accessport == nil ? "Attach Accessport log" : "Attach a different log") { importing = true }
+                    .buttonStyle(BracketButtonStyle())
+                if let m = attachMessage { PromptLine(text: m, color: attachFailed ? Phosphor.err : Phosphor.amber) }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .data]) { result in
+                attach(result)
+            }
+
+            Button("Open in Dyno") { dyno.open(current) }
                 .buttonStyle(BracketButtonStyle())
+                .disabled(session.engineLog == nil && session.track == nil)
 
             if let m = session.summary {
                 Panel(title: "Details") {
@@ -89,6 +121,9 @@ struct SessionDetail: View {
                     if let g = m.trackSource { detail("GPS", g) }
                     if let p = m.pedalSource { detail("Pedal from", p == .pedal ? "Accelerator pedal" : "Throttle") }
                     detail("GoPro", m.goProRecorded ? "Recorded" : "Not used")
+                    if let d = current.summary?.dyno {
+                        detail("Dyno", d.short + (d.pulls > 1 ? " (pull \(d.pull) of \(d.pulls))" : ""))
+                    }
                 }
             }
 
@@ -101,6 +136,38 @@ struct SessionDetail: View {
             Button("Delete", role: .destructive) { store.delete(session); dismiss() }
         } message: {
             Text("Its log, GPS track and details are removed from this iPhone.")
+        }
+    }
+
+    private func lineUp(_ a: SessionSummary.AttachedLog) -> String {
+        switch a.method {
+        case .rpm: return String(format: "Lined up with the OBD-II log by RPM (%+.2f s, within %.0f RPM on average).", a.offset, a.matchError ?? 0)
+        case .speed: return String(format: "Lined up with the GPS track by speed (%+.1f s).", a.offset)
+        case .start: return "Nothing to line it up with, so it is taken to start with the run."
+        }
+    }
+
+    private func attach(_ result: Result<URL, Error>) {
+        attachFailed = false
+        guard case .success(let url) = result else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            let r = try SessionFiles.attachAccessport(text, fileName: url.lastPathComponent, to: session.folder)
+            store.reload()
+            attachMessage = "Attached: \(r.rows) rows, \(r.added.count) columns added from this run."
+        } catch let e as AccessportMerge.MergeError {
+            attachFailed = true
+            switch e {
+            case .notAccessport: attachMessage = "That file has no Time and Engine Speed (RPM) columns. Pick the Accessport's .csv datalog."
+            case .tooShort: attachMessage = "That log is too short to use."
+            case .noMatch: attachMessage = "That log doesn't line up with this run's RPM or speed. Is it from the same drive?"
+            }
+        } catch {
+            attachFailed = true
+            attachMessage = "Could not read that file: \(error.localizedDescription)"
         }
     }
 

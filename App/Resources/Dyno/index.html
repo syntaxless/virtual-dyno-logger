@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<script>try{let p;try{p=localStorage.getItem("dyno-phosphor")}catch{/* storage unavailable */}document.documentElement.dataset.phosphor=["green","color"].includes(p)?p:"green"}catch{/* no theme */}
+try{let s;try{s=sessionStorage.getItem("dyno-boot");sessionStorage.setItem("dyno-boot","1")}catch{/* storage unavailable */}if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&(!s||location.hash=="#boot"))document.documentElement.classList.add("bt")}catch{/* no boot animation */}</script>
+<title>Online Virtual Dyno</title>
+<meta name="description" content="Estimate horsepower and torque from a Cobb Accessport log or a RaceBox or Dragy GPS track, with weather and altitude corrections. Calibrated with a real-world dyno.">
+<link rel="canonical" href="https://dyno.turboloser.co/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#010503">
+<meta name="apple-mobile-web-app-title" content="Virtual Dyno">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Online Virtual Dyno">
+<meta property="og:title" content="Online Virtual Dyno">
+<meta property="og:description" content="Estimate horsepower and torque from a Cobb Accessport log or a RaceBox or Dragy GPS track, with weather and altitude corrections. Calibrated with a real-world dyno.">
+<meta property="og:url" content="https://dyno.turboloser.co/">
+<meta property="og:image" content="https://dyno.turboloser.co/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="VIRTUAL DYNO in retro terminal lettering">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dyno.turboloser.co/og.png">
+<meta name="twitter:image:alt" content="VIRTUAL DYNO in retro terminal lettering">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Online Virtual Dyno","alternateName":"Virtual Dyno","url":"https://dyno.turboloser.co/"}</script>
+<style>
+@font-face{font-family:"VT323";font-style:normal;font-weight:400;font-display:block;src:url(fonts/vt323-latin-400-normal.woff2) format("woff2")}
+:root{--desk:#010503;--bg:#030f08;--screen:#020b06;--fg:#46f08a;--hi:#d6ffe6;--mut:#37b46c;--dim:#1c7a45;--faint:#0e3d22;--s1:#46f08a;--s2:#ffb938;--s3:#59e4ff;--s4:#ff7ad9;--err:#ff6b5e;--ink:#02100a;--rgb:70,240,138;--halo:#08240f;--bezel:#08140d;--mono:"VT323",ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;color-scheme:dark}
+:root[data-phosphor="color"]{--desk:#001a21;--bg:#002b36;--screen:#00212b;--fg:#268bd2;--hi:#eee8d5;--mut:#93a1a1;--dim:#839496;--faint:#586e75;--s1:#268bd2;--s2:#b58900;--s3:#2aa198;--s4:#e55fa6;--err:#ef5f5c;--ink:#002b36;--rgb:38,139,210;--halo:#073642;--bezel:#073642}
+*{box-sizing:border-box}
+html{background:var(--desk)}
+body{margin:0;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background-color:var(--desk);background-image:radial-gradient(1100px 620px at 50% -80px,var(--halo),transparent 70%);color:var(--fg);font:22px/1.2 var(--mono);text-shadow:0 0 5px rgba(var(--rgb),.32)}
+[hidden]{display:none!important}
+::selection{background:var(--fg);color:var(--ink);text-shadow:none}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0}
+.win{position:relative;max-width:1160px;margin:0 auto;background:var(--bg);border:2px solid var(--dim);border-radius:12px;overflow:hidden;overflow:clip;box-shadow:0 0 0 7px var(--bezel),0 0 0 9px #000,0 0 70px rgba(var(--rgb),.14),inset 0 0 90px rgba(var(--rgb),.07)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;background:var(--fg);color:var(--ink);padding:1px 14px;font-size:21px;letter-spacing:.05em;text-shadow:none}
+.crt{position:absolute;inset:0;z-index:9;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.17) 2px 3px),radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(0,0,0,.5))}
+.ph{display:flex;align-items:center;gap:2px;margin-left:auto}
+.ph .pl{margin-right:8px}
+.ph button{font:inherit;letter-spacing:inherit;color:var(--ink);background:none;border:0;padding:0 8px;cursor:pointer;text-shadow:none}
+.ph button:hover{text-decoration:underline}
+.ph button[aria-pressed="true"]{background:var(--ink);color:var(--fg);text-decoration:none}
+.ph button:focus-visible{outline:1px dashed var(--ink);outline-offset:2px}
+@media (prefers-contrast:more){.crt{display:none}}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px 20px 12px;align-items:start}
+.boot{color:var(--mut);font-size:22px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px}
+.hgrp{flex:1 1 440px;min-width:0;container:hgrp/inline-size}
+.ban{container:ban/inline-size}
+.stage{position:relative;width:fit-content;margin:14px 0 8px;border:1px solid var(--dim);padding:14px 10px 6px;line-height:0}
+.stage .cap{position:absolute;top:-.6em;left:10px;padding:0 8px;background:var(--bg);color:var(--mut);font-size:20px;line-height:1;letter-spacing:.04em}
+#car{display:block;width:324px;height:102px;image-rendering:pixelated;cursor:default}
+.type{display:inline-block;box-sizing:content-box;width:14ch;overflow:hidden;white-space:nowrap;vertical-align:bottom;color:var(--hi)}
+html.bt .type{animation:typing .6s steps(14) .15s backwards}
+@keyframes typing{from{width:0}}
+@keyframes rv{from{clip-path:inset(0 -50px 100% -50px)}to{clip-path:inset(-50px)}}
+html.bt :is(.art,.hgrp p,.stage,.load,.stats,.run,.notes,.cond,.foot,.ps1){animation:rv var(--d) steps(var(--s)) var(--t) backwards}
+html.bt .art{--s:19;--d:0.3s;--t:.95s}
+html.bt .art.row{--s:11;--d:.15s}
+html.bt .hgrp p{--s:3;--d:.12s;--t:1.2s}
+html.bt .stage{--s:6;--d:.2s;--t:.75s}
+html.bt .load{--s:10;--d:.25s;--t:1.2s}
+html.bt .stats{--s:6;--d:.15s;--t:1.25s}
+html.bt .run{--s:12;--d:.3s;--t:1.45s}
+html.bt .cond{--s:3;--d:.08s;--t:1.8s}
+html.bt .notes{--s:3;--d:.08s;--t:1.88s}
+html.bt .foot{--s:2;--d:.06s;--t:1.96s}
+html.bt .ps1{--s:1;--d:.04s;--t:2.0s}
+.art{display:block;margin:8px 0 6px;font:400 28px/.8 var(--mono);color:var(--hi);text-shadow:0 0 6px var(--fg),0 0 22px rgba(var(--rgb),.45);white-space:pre;font-size:min(28px,calc((100vw - 56px)/29));font-size:min(28px,calc(100cqw/29))}
+.art.row{display:none;font-size:min(28px,calc(100cqw/44))}
+@container hgrp (min-width:520px){.art.row{display:block}.art.stack{display:none}}
+@container hgrp (min-width:1000px){.hero{display:flex;align-items:center;gap:24px}.hero .stage{flex:none}.ban{flex:1 1 0;min-width:0}}
+html.nofont .ban{display:none}
+html.nofont h1.vh{position:static;width:auto;height:auto;margin:10px 0 16px;overflow:visible;clip:auto;font:400 32px/1 var(--mono);color:var(--hi);text-shadow:0 0 6px var(--fg),0 0 22px rgba(var(--rgb),.45)}
+.head p{margin:2px 0 4px;color:var(--mut);max-width:62ch;text-wrap:balance}
+@media (min-width:601px){.head p{max-width:none}}
+fieldset{margin:0;min-width:0;border:1px solid var(--dim);padding:10px 14px 14px}
+legend{padding:0 8px;color:var(--hi)}
+.tg{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-shadow:inherit}
+.tg::before{content:"- ";color:var(--dim)}.tg[aria-expanded=false]::before{content:"+ "}
+.tg:hover{color:var(--fg)}.tg:focus-visible{outline:1px dashed var(--hi);outline-offset:3px}
+.cond.shut,.how.shut{padding-top:0;padding-bottom:0}
+.main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.hint{margin:0 0 10px;color:var(--mut);font-size:20px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px}
+.drop{display:block;margin-bottom:10px;padding:8px 12px;border:1px dashed var(--dim);cursor:pointer}
+.drops .drop{margin-bottom:0}
+#wx .wl{max-width:560px}
+#wx .wr{max-width:640px}
+#wx textarea{display:block;max-width:560px}
+.drop b{display:block;font-weight:400;color:var(--hi)}
+.drop b::before{content:"> ";color:var(--fg)}
+.drop span{color:var(--mut);font-size:20px}
+.drop:hover,.drop.on,.drop:focus-within{border-color:var(--fg);background:rgba(var(--rgb),.1);box-shadow:0 0 10px rgba(var(--rgb),.25)}
+.btn{display:inline-block;font:inherit;color:var(--fg);background:none;border:0;padding:2px 4px;margin:2px 0;cursor:pointer;text-decoration:none;text-shadow:inherit}
+.btn::before{content:"[ "}.btn::after{content:" ]"}
+.btn:hover{background:var(--fg);color:var(--ink);text-shadow:none}
+.btn:active{background:var(--hi);color:var(--ink)}
+.wl{display:block;margin-top:8px;color:var(--mut);font-size:20px}
+.wr{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:0 10px;margin-bottom:6px}
+.wr input{font-size:20px;padding:1px 4px}
+.wr .wp{grid-column:1/-1}
+@media (min-width:700px){.wr{grid-template-columns:minmax(150px,1fr) minmax(150px,170px) minmax(130px,140px);gap:0 14px}.wr .wp{grid-column:auto}}
+.btn:disabled{color:var(--dim);cursor:progress;background:none;text-shadow:none}
+.hint a{color:var(--fg)}.hint a:hover{background:var(--fg);color:var(--ink);text-decoration:none}
+summary{margin-top:10px;color:var(--mut);font-size:20px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";color:var(--dim)}details[open]>summary::before{content:"- "}
+summary:hover,details[open]>summary{color:var(--fg)}
+summary:focus-visible{outline:1px dashed var(--hi);outline-offset:3px}
+.btn:focus-visible,input[type=range]:focus-visible{outline:1px dashed var(--hi);outline-offset:3px}
+.msg{margin-top:8px;color:var(--mut);font-size:20px;word-break:break-word}
+.msg:empty{display:none}
+.msg::before{content:"> ";color:var(--dim)}
+.msg .ap{color:var(--s2)}
+.msg .bad{color:var(--err)}
+.msg.err,.msg.err::before{color:var(--err)}
+.msg.err::before{content:"! "}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 22px;margin-top:14px;align-items:end}
+.opts .sl{margin-top:0}
+label.f{position:relative}
+label.f[data-src]::after{content:attr(data-src);position:absolute;right:24px;bottom:5px;font-size:16px;line-height:1;color:var(--s2);pointer-events:none}
+label.f[data-src=typed]::after{color:var(--dim)}
+label.f,.sl{display:flex;flex-direction:column;justify-content:space-between;gap:2px;color:var(--mut);font-size:20px;line-height:1.05}
+input[type=number],input[type=text],input[type=date],input[type=time],select,textarea{width:100%;margin:0;font:inherit;font-size:22px;color:var(--hi);background:#000;border:1px solid var(--dim);border-radius:0;padding:1px 6px;caret-color:var(--fg);text-shadow:none}
+input[type=number]:focus,input[type=text]:focus,input[type=date]:focus,input[type=time]:focus,select:focus,textarea:focus{outline:0;border-color:var(--fg);box-shadow:0 0 9px rgba(var(--rgb),.5)}
+select{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%2346f08a'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+select:disabled{opacity:.45}
+:root[data-phosphor="color"] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23268bd2'/%3E%3C/svg%3E")}
+option{background:#000;color:var(--hi)}
+textarea{margin-top:8px;font-size:19px;resize:vertical}
+::placeholder{color:var(--mut);opacity:1}
+.sl{margin-top:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:2px 0 0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:repeating-linear-gradient(90deg,var(--dim) 0 6px,transparent 6px 10px)}
+input[type=range]::-moz-range-track{height:2px;background:repeating-linear-gradient(90deg,var(--dim) 0 6px,transparent 6px 10px)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:20px;margin-top:-9px;background:var(--fg);border:0;border-radius:0;box-shadow:0 0 8px var(--fg)}
+input[type=range]::-moz-range-thumb{width:12px;height:20px;background:var(--fg);border:0;border-radius:0;box-shadow:0 0 8px var(--fg)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat{--c:var(--fg);border-color:var(--c);padding:6px 14px 12px}
+.stat legend{color:var(--c)}
+.stat b{display:block;font-weight:400;font-size:78px;line-height:.95;color:var(--c);text-shadow:0 0 14px var(--c);white-space:nowrap}
+.stat b i{font-style:normal;font-size:26px;color:var(--c);text-shadow:none;margin-left:8px}
+.stat em{display:block;margin-top:6px;font-style:normal;font-size:20px;line-height:1.05;color:var(--c)}
+.run .top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.run select{width:auto;max-width:100%}
+.acts{display:flex;gap:8px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:20px}
+.lg span{color:var(--c)}
+.lg span::before{content:"";display:inline-block;width:22px;height:3px;margin-right:7px;vertical-align:middle;background:var(--c);box-shadow:0 0 7px var(--c)}
+.lg .d::before{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 9px)}
+.cvw{border:1px solid var(--faint)}
+#cv{display:block;width:100%;height:350px;touch-action:pan-y}
+#ro{min-height:24px;margin-top:8px;color:var(--s2);font-size:21px}
+#ro::before{content:"> ";color:var(--dim)}
+#cond{margin-top:4px;color:var(--mut);font-size:19px;line-height:1.1}
+#cond:not(:empty)::before{content:"# ";color:var(--dim)}
+.notes p{margin:0;color:var(--mut);font-size:20px;line-height:1.12}
+.foot{margin:0 20px;padding:10px 0 8px;border-top:1px dashed var(--faint);color:var(--mut);font-size:18px;text-align:center}
+.ps1{padding:2px 20px 16px;color:var(--mut)}
+.ps1 i{display:inline-block;width:.5em;height:.8em;margin-left:2px;vertical-align:-.05em;background:var(--fg);box-shadow:0 0 8px var(--fg);animation:blink2 1.06s steps(1) infinite}
+@keyframes blink2{50%{opacity:0}}
+@media (max-width:430px){#car{width:216px;height:68px}}
+@media (max-width:480px){.ph .pl{display:none}.ph button{padding:0 5px}}
+@media (max-width:940px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){body{padding-left:10px;padding-right:10px;font-size:20px}#ro{min-height:48px}.app{padding:12px 12px 8px}.foot{margin:0 12px}.ps1{padding:2px 12px 14px}.stats{grid-template-columns:minmax(0,1fr)}.stat b{font-size:64px}#cv{height:300px}.win{box-shadow:0 0 0 4px var(--bezel),0 0 0 5px #000,0 0 40px rgba(var(--rgb),.14),inset 0 0 70px rgba(var(--rgb),.07)}}
+@media (prefers-reduced-motion:reduce){.type,.ps1 i{animation:none}}
+</style></head><body>
+<main class="win" aria-label="Virtual Dyno">
+<div class="bar"><span>trbo@losr: ~/logs</span><div class="ph" id="phos" role="group" aria-label="Phosphor color"><span class="pl" aria-hidden="true">phosphor</span><button type="button" data-p="green" aria-pressed="true">green</button><button type="button" data-p="color" aria-pressed="false">color</button></div></div>
+<div class="app">
+ <header class="head">
+  <div class="hgrp">
+   <div class="boot" aria-hidden="true">trbo@losr:~$ <span class="type">./virtual-dyno</span></div>
+   <h1 class="vh">Virtual Dyno</h1>
+   <div class="hero">
+   <div class="stage" role="img" aria-label="Animated pixel-art VW Golf (Mk7) driving along a road"><span class="cap" aria-hidden="true">mk7_golf.spr</span><canvas id="car" width="108" height="34" aria-hidden="true"></canvas></div>
+    <div class="ban">
+   <div class="art row" aria-hidden="true">::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::.##.....##.####.########..########.##.....##....###....##.......########..##....##.##....##..#######. ::
+::.##.....##..##..##.....##....##....##.....##...##.##...##.......##.....##..##..##..###...##.##.....## ::
+::.##.....##..##..##.....##....##....##.....##..##...##..##.......##.....##...####...####..##.##.....## ::
+::.##.....##..##..########.....##....##.....##.##.....##.##.......##.....##....##....##.##.##.##.....## ::
+::..##...##...##..##...##......##....##.....##.#########.##.......##.....##....##....##..####.##.....## ::
+::...##.##....##..##....##.....##....##.....##.##.....##.##.......##.....##....##....##...###.##.....## ::
+::....###....####.##.....##....##.....#######..##.....##.########.########.....##....##....##..#######. ::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::</div>
+   <div class="art stack" aria-hidden="true">::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::.##.....##.####.########..########.##.....##....###....##...... ::
+::.##.....##..##..##.....##....##....##.....##...##.##...##...... ::
+::.##.....##..##..##.....##....##....##.....##..##...##..##...... ::
+::.##.....##..##..########.....##....##.....##.##.....##.##...... ::
+::..##...##...##..##...##......##....##.....##.#########.##...... ::
+::...##.##....##..##....##.....##....##.....##.##.....##.##...... ::
+::....###....####.##.....##....##.....#######..##.....##.######## ::
+::............................................................... ::
+::.............########..##....##.##....##..#######.............. ::
+::.............##.....##..##..##..###...##.##.....##............. ::
+::.............##.....##...####...####..##.##.....##............. ::
+::.............##.....##....##....##.##.##.##.....##............. ::
+::.............##.....##....##....##..####.##.....##............. ::
+::.............##.....##....##....##...###.##.....##............. ::
+::.............########.....##....##....##..#######.............. ::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::</div>
+    </div>
+   </div>
+   <p>Estimate horsepower and torque from a log file, gps data, or both.</p>
+  </div>
+ </header>
+  <fieldset class="load"><legend>Load Data</legend>
+   <p class="hint">Use either one, or both together for the best accuracy.</p>
+   <div class="drops">
+   <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,text/csv" class="vh"><b>Cobb Accessport log</b><span>Drop a .csv file or click to browse</span></label>
+   <label class="drop" id="gdrop"><input type="file" id="gps" accept=".gpx,.csv,.txt" class="vh"><b>RaceBox, Dragy or GPX</b><span>Drop a GPS file or click to browse</span></label>
+   </div>
+   <button class="btn" id="demo" type="button">Try a demo log</button>
+   <div class="msg" id="msg"></div><div class="msg" id="gmsg"></div>
+   <div id="wx" hidden>
+    <div id="wxgps" hidden>
+     <button class="btn" id="wxget" type="button" style="margin-top:12px">Fetch weather again</button>
+     <p class="hint" style="margin:6px 0 0">Humidity and wind for this pull, and air temperature and pressure if your log lacks them, are fetched as soon as the GPS track is matched to it, from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Only the approximate location (about 1 km) and the date are sent.</p>
+    </div>
+    <div id="wxpl" hidden>
+     <p class="hint" style="margin:12px 0 0">No GPS track? Look up the weather by place and date instead.</p>
+     <div class="wr"><label class="wl wp">Place<input type="text" id="wxplace" placeholder="City, ZIP code or lat, lon" autocomplete="off" spellcheck="false"></label><label class="wl">Date<input type="date" id="wxdate"></label><label class="wl">Local Time<input type="time" id="wxtime" value="12:00"></label></div>
+     <button class="btn" id="wxpget" type="button">Fetch weather</button> <button class="btn" id="wxgeo" type="button">Use my location</button>
+     <p class="hint" style="margin:6px 0 0">Humidity and wind, and air temperature and pressure if your log lacks them, come from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), which receives the place you type (or its coordinates) and the date. Wind needs the car's heading to count.</p>
+    </div>
+    <div class="msg" id="wxmsg"></div>
+    <details id="wxman" hidden><summary>Enter Weather by Hand</summary>
+     <a id="wxlink" class="btn" target="_blank" rel="noopener" style="margin-top:8px">Open the weather data</a>
+     <textarea id="wxin" rows="3" placeholder="Open the link, copy the page's text, and paste it here to fill in the weather"></textarea>
+    </details></div>
+  </fieldset>
+ <section class="main">
+  <div class="stats">
+   <fieldset class="stat" id="s1" style="--c:var(--fg)"><legend>Peak Crank Power</legend><b><span class="n">–</span><i>HP</i></b><em></em></fieldset>
+   <fieldset class="stat" id="s2" style="--c:var(--s2)"><legend>Peak Crank Torque</legend><b><span class="n">–</span><i>LB-FT</i></b><em></em></fieldset>
+   <fieldset class="stat" id="s3" style="--c:var(--s3)"><legend>Peak Wheel Power</legend><b><span class="n">–</span><i>WHP</i></b><em></em></fieldset>
+   <fieldset class="stat" id="s4" style="--c:var(--s4)"><legend>Peak Boost Pressure</legend><b><span class="n">–</span><i>PSI</i></b><em></em></fieldset>
+  </div>
+  <fieldset class="run"><legend>Dyno Run</legend>
+   <div class="top"><select id="pull" aria-label="Select pull"></select><span class="acts"><button class="btn" id="replay" type="button">Replay</button><button class="btn" id="print" type="button" disabled>Print</button></span>
+    <div class="lg"><span style="--c:var(--fg)">HP</span><span style="--c:var(--s2)">Crank Torque (lb-ft)</span><span class="d" style="--c:var(--s3)">WHP</span></div></div>
+   <div class="cvw"><canvas id="cv" role="img" aria-label="Dyno graph of horsepower and torque"></canvas></div><div id="ro">Hover or touch the graph for exact values</div><div id="cond"></div>
+  </fieldset>
+ </section>
+  <fieldset class="cond"><legend><button type="button" class="tg" id="condtg" aria-expanded="true" aria-controls="condbody">Car &amp; Conditions</button></legend>
+   <div id="condbody">
+   <div class="fields" id="fields"></div>
+   <div class="opts">
+   <label class="sl">Speed Source (Log or GPS)<select id="spd"><option value="ecu">Cobb speed as logged</option><option value="cal">Cobb speed scaled to GPS</option><option value="gps">GPS speed (RaceBox or Dragy)</option></select></label>
+   <label class="sl">Power Correction<select id="corr"><option value="none" selected>Uncorrected</option><option value="j1349">SAE J1349</option><option value="j607">SAE J607 (STD)</option><option value="din">DIN 70020</option><option value="iso">ISO 1585</option></select></label>
+   <label class="sl">Smoothing<input type="range" id="smooth" min="1" max="10" value="7"></label>
+   </div>
+   </div>
+  </fieldset>
+  <div class="notes">
+   <fieldset class="how shut"><legend><button type="button" class="tg" id="howtg" aria-expanded="false" aria-controls="howbody">How It Works</button></legend>
+    <div id="howbody" hidden>
+     <p>Speed is turned into acceleration (a log whose speed moves in whole-MPH steps has it rebuilt from RPM first, which removes the staircase noise), then force = mass × acceleration + aerodynamic drag + rolling resistance + hills. Wheel Power is Force × Speed, and Crank Power adds drivetrain loss and the energy spent spinning up the engine. Density Altitude is filled in from your log's pressure and temperature. With no pressure in the log it uses GPS altitude, and fetching the weather adds that hour's sea-level pressure. That sets the air density, but you can overwrite it. If the log also has a coast-down (pedal at 0% and the clutch in, so RPM falls away from speed) long enough and slow enough to beat the default, Rolling Resistance is fitted from it, with the road grade taken from GPS elevation when a GPS file is loaded. A small tag in a field says where its value came from: the log, the GPS track, the weather, the coast or your own typing. With GPS only there is no RPM, so power is plotted against Speed. Enter RPM per MPH for the gear you used to get RPM and torque. Peak Boost Pressure is not calculated: it is read from the log's boost column and averaged into the same 100 RPM steps as the power curve, so it can sit a few tenths under the single highest sample.</p>
+    </div>
+   </fieldset>
+  </div>
+</div>
+<footer class="foot">This site was built with help from Claude and Claude can make mistakes because he's only human.</footer>
+<div class="ps1" aria-hidden="true">trbo@losr:~$ <i></i></div>
+<div class="crt" aria-hidden="true"></div>
+</main>
+<script>
+
+/* GoatCounter counts (no third-party script, no cookies, no personal data): one image request per page view, and a named
+   event (log-loaded, gps-loaded, demo, print) when a visitor uses the dyno. Only on the live domain and not under automation. */
+function count(p,ev){if(location.hostname!=='dyno.turboloser.co'||navigator.webdriver)return;
+  try{const q=new URLSearchParams({p,rnd:Math.random().toString(36).slice(2)});
+    if(ev)q.set('e','true');else{q.set('t',document.title);q.set('r',document.referrer);q.set('s',screen.width)}
+    new Image().src='https://dyno.goatcounter.com/count?'+q}catch{/* no count */}}
+const $=s=>document.querySelector(s),G=9.80665,LB=.45359237,MPH=.44704,HP=745.69987,LBFT=.737562;
+const FIELDS=[['curb','Curb Weight (lbs)',3300,10],['load','Driver + Cargo (lbs)',200,10],['cd','Drag Coefficient',.32,.01],['area','Frontal Area (m²)',2.2,.05],['crr','Rolling Resistance',.012,.001],['loss','Drivetrain Loss (%)',20,.5],['temp','Air Temp (°F)',70,1],['da','Density Altitude (ft)',0,100],['humid','Humidity (%)',25,5],['ped','Throttle Position >= (%)',90,1],['wind','Wind Speed (MPH)',0,1],['wdir','Wind From (° Compass)',0,10],['head','Car Heading (°)',0,1],['grade','Road Grade (%)',0,.1],['rpmpm','RPM per MPH (GPS Only)',0,.1]];
+$('#fields').innerHTML=FIELDS.map(([id,l,v,st])=>`<label class="f">${l}<input type="number" id="${id}" value="${v}" step="${st}"></label>`).join('');
+/* Power correction factor to a standard day. T: air temp (K), pd: dry-air pressure (Pa), pt: total pressure (Pa).
+   J1349 and ISO 1585 reference 25 C and 99 kPa dry air; J607 (STD) 60 F, 29.92 inHg total pressure, no humidity term (a Dynojet's STD); DIN 70020 20 C, 1013 mbar total. */
+function corrFactor(std,T,pd,pt){
+  if(std=='j1349')return 1.18*(99000/pd)*Math.sqrt(T/298)-.18;
+  if(std=='j607')return(101325/pt)*Math.sqrt(T/288.71);
+  if(std=='din')return(101300/pt)*Math.sqrt(T/293.15);
+  if(std=='iso')return Math.pow(99000/pd,1.2)*Math.pow(T/298.15,.6);
+  return 1}
+// A small tag in a field says where its value came from: the log, the GPS track, the weather, the coast-down, or typed by hand.
+// Fields with no tag still hold the page's default. The tag is CSS (label[data-src]::after), so Print, which reads the label text, never sees it.
+const SRC={log:"From the log",gps:"From the GPS track",weather:"From the weather lookup",coast:"Measured from the coast-down",car:"From the car in the Dyno Logger app",typed:"Entered by hand"};
+const fieldLabel=id=>{const l=$('#'+id)&&$('#'+id).closest('label.f');return l||null};
+function src(id,kind){const l=fieldLabel(id);if(!l)return;if(kind){l.dataset.src=kind;l.title=SRC[kind]}else{delete l.dataset.src;l.removeAttribute('title')}}
+const srcOf=id=>{const l=fieldLabel(id);return l?l.dataset.src||'':''};
+const clearSrc=()=>FIELDS.forEach(([id])=>{if(id!='crr'&&id!='cd'&&srcOf(id)!='typed')src(id,null)});   // crr: analyze() decides if an earlier fit still stands
+const P=()=>{const o={smooth:+$('#smooth').value};FIELDS.forEach(([id])=>o[id]=+$('#'+id).value);o.corr=$('#corr').value;o.spd=$('#spd').value;return o};
+let D=null,logName='',gpsName='',pulls=[],sel=0,cur=null,hov=-1,mp={},GPS=null,gi=null,cond='',atm={baro:0,wp:0,alt:null},daAuto=true,crrAuto=true,coast=null,fresh=false,shown={},grow=1,gAF=0,AX={u:'RPM',bin:100,tick:500,span:1000};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function parse(text){
+  const L=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  const hi=L.findIndex(l=>/time/i.test(l)&&/rpm|engine speed/i.test(l));
+  if(hi<0)throw Error('No header row with Time and Engine Speed (RPM) columns was found. Make sure this is an Accessport data log .csv.');
+  const sp=l=>{const o=[];let c='',q=0;for(const ch of l){if(ch=='"')q=!q;else if(ch==','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(s=>s.trim())};
+  const H=sp(L[hi]),f=(re,ex)=>H.findIndex(h=>re.test(h)&&!(ex&&ex.test(h)));
+  const ti=f(/time/i),ri=f(/rpm|engine speed/i);
+  let si=f(/vehicle speed|veh.*spd|vss/i);if(si<0)si=f(/speed/i,/engine|rpm/i);
+  let pi=f(/pedal/i);if(pi<0)pi=f(/throttle/i,/target|desired/i);
+  const ai=f(/ambient/i,/press|baro/i),phi=f(/^phone pressure/i);let bi=f(/ambient.*press|baro/i);
+  // Columns the Dyno Logger app adds: Open-Meteo's weather where the phone was at the run (one value per row, nearest snapshot)
+  // and the vehicle profile typed in the app (Curb Weight is already less the fuel that was not in the tank)
+  const vc={curb:f(/^curb weight/i),load:f(/^driver \+ cargo/i),cd:f(/^drag coefficient/i),area:f(/^frontal area/i)},vv={curb:[],load:[],cd:[],area:[]};
+  const wc={rh:f(/^weather humidity/i),ws:f(/^weather wind \(/i),wd:f(/^weather wind from/i),tF:f(/^weather air temp/i),msl:f(/^weather sea-level pressure/i)},wv={rh:[],ws:[],wd:[],tF:[],msl:[]},ph=[];
+  let oi=f(/boost/i,/trgt|target|set ?p|desired|request|duty|wastegate|solenoid|control/i);if(oi<0)oi=f(/rel.*manifold|manifold.*rel/i,/trgt|target|set ?p|desired/i);
+  const bu=/kpa/i.test(H[oi]||'')?1/6.89476:/mbar|hpa/i.test(H[oi]||'')?1/68.9476:/\bbar\b/i.test(H[oi]||'')?14.5038:/inhg/i.test(H[oi]||'')?.491154:1;
+  if(ti<0||ri<0||si<0)throw Error('Need Time, Engine Speed (RPM) and Vehicle Speed columns. Found: '+H.join(', '));
+  const su=/km\/?h|kph/i.test(H[si])?1/3.6:/m\/s/i.test(H[si])?1:MPH;
+  const t=[],rpm=[],v=[],ped=[],am=[],bm=[],bo=[];
+  for(const l of L.slice(hi+1)){const c=sp(l).map(parseFloat);
+    if([c[ti],c[ri],c[si]].some(isNaN)||(t.length&&c[ti]<=t[t.length-1]))continue;
+    if(ai>=0&&!isNaN(c[ai]))am.push(c[ai]);
+    if(bi>=0&&!isNaN(c[bi]))bm.push(c[bi]);
+    if(phi>=0&&!isNaN(c[phi]))ph.push(c[phi]);
+    for(const k in wc)if(wc[k]>=0&&!isNaN(c[wc[k]]))wv[k].push(c[wc[k]]);
+    for(const k in vc)if(vc[k]>=0&&!isNaN(c[vc[k]]))vv[k].push(c[vc[k]]);
+    bo.push(oi>=0&&!isNaN(c[oi])?c[oi]*bu:NaN);t.push(c[ti]);rpm.push(c[ri]);v.push(c[si]*su);ped.push(pi>=0&&!isNaN(c[pi])?c[pi]:null)}
+  if(t.length<30)throw Error('Only '+t.length+' usable rows found. The log is too short to analyze.');
+  let ts=/ms|milli/i.test(H[ti])?.001:1;if(ts==1&&(t[t.length-1]-t[0])/t.length>5)ts=.001;
+  const t0=t[0];for(let i=0;i<t.length;i++)t[i]=(t[i]-t0)*ts;
+  let baro=null;if(bm.length){const u=/kpa/i.test(H[bi])?1/6.89476:/mbar|hpa/i.test(H[bi])?1/68.9476:/inhg/i.test(H[bi])?.491154:1,b=bm.reduce((s,x)=>s+x,0)/bm.length*u;if(b>8&&b<16)baro=Math.round(b*100)/100}
+  let amb=null,an=' No ambient air temp column was found, so the air temp field was left as is.';
+  if(ai>=0&&am.length){const isC=/\bc\)|°\s*c|celsius/i.test(H[ai]),a=am.reduce((s,x)=>s+x,0)/am.length,F=isC?a*9/5+32:a;
+    if(F>-40&&F<150){amb=Math.round(F*10)/10;an=` Air temp set to ${amb} °F from the average of “${H[ai]}”.`}}
+  if(!baro&&ph.length){const b=ph.reduce((s,x)=>s+x,0)/ph.length;if(b>8&&b<16){baro=Math.round(b*100)/100;bi=phi}}   // the phone's barometer, when there is no car baro
+  if(baro)an+=` Pressure set to ${baro} psi from “${H[bi]}”.`;
+  // the weather columns: their mean (wind direction as a vector mean, weighted by speed)
+  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;let wx=null;
+  if(wv.rh.length||wv.ws.length||wv.tF.length){wx={rh:avg(wv.rh),tF:avg(wv.tF),msl:avg(wv.msl),ws:null,wd:null};
+    const n=Math.min(wv.ws.length,wv.wd.length);if(n){let u=0,w=0;for(let i=0;i<n;i++){const a=wv.wd[i]*Math.PI/180;u+=wv.ws[i]*Math.sin(a);w+=wv.ws[i]*Math.cos(a)}
+      wx.ws=Math.hypot(u,w)/n;wx.wd=(Math.atan2(u,w)*180/Math.PI+360)%360}
+    if(wx.rh!=null&&!(wx.rh>=0&&wx.rh<=100))wx.rh=null;if(wx.tF!=null&&!(wx.tF>-40&&wx.tF<150))wx.tF=null;if(wx.msl!=null&&!(wx.msl>870&&wx.msl<1090))wx.msl=null}
+  const hasB=oi>=0&&bo.some(isFinite);
+    const VR={curb:[500,15000],load:[0,3000],cd:[.1,1.5],area:[.5,8]},veh={};
+  for(const k in vc){const a=avg(vv[k]);if(a!=null&&a>=VR[k][0]&&a<=VR[k][1])veh[k]=a}
+  return{t,rpm,v,ped:pi>=0?ped:null,boost:hasB?bo:null,n:t.length,amb,baro,wx,veh,info:`Using “${H[ri]}”, “${H[si]}”, ${pi>=0?'“'+H[pi]+'”':'no pedal column (pulls found from RPM and speed only)'}.${hasB?` Boost from “${H[oi]}”.`:''}${an}`}}
+
+/* Coast-down: Rolling Resistance from a slow-down with the pedal off and the clutch in. Then nothing but the road and the air acts on the car:
+     (m+mw) dv/dt = -( 0.5 rho Cd A (v+wind)|v+wind| + Crr m g + m g sin(grade) )
+   Writing kap = 0.5 rho Cd A / (m+mw) and I(t) = the integral of (v+wind)|v+wind|, that is v + kap I = v0 - c t, a straight line in t, so
+   Crr comes from a least-squares line and a whole-MPH speed never has to be differentiated. In gear the engine's own braking adds an
+   unknown drag, so those slow-downs are skipped; the clutch is in when RPM falls away from speed (the RPM-per-MPH ratio drops).
+   Rolling resistance and grade are the same term in the force equation, so the grade of the coast is taken from GPS elevation when there
+   is some (else from the Road Grade field) and removed. Only a fit that is better than a typical default guess (CRR_SIG) is used. */
+const CRR_RANGE=[.004,.025],CRR_SIG=.0025,CRR0=FIELDS.find(f=>f[0]=='crr')[2];
+function findCoasts(t,v,rpm,ped,kap){
+  const n=t.length,out=[],off=i=>ped[i]!=null&&ped[i]<=1.5;
+  for(let s=1;s<n;s++){
+    if(!off(s)||off(s-1))continue;                    // a lift: the pedal goes from on to about 0
+    let e=s;while(e+1<n&&off(e+1))e++;
+    const s0=s;s=e;
+    if(t[e]-t[s0]<5)continue;                         // a shift is not a coast
+    const r=[];for(let i=s0-1;i>=0&&t[s0]-t[i]<.8;i--)if(v[i]>3&&rpm[i]>0)r.push(rpm[i]/v[i]);   // RPM per m/s while still in gear
+    if(r.length<5)continue;
+    r.sort((x,y)=>x-y);const r0=r[r.length>>1];
+    let c=-1;for(let i=s0;i<=e;i++){if(v[i]>0&&rpm[i]/v[i]<.92*r0){if(c<0)c=i;if(t[i]-t[c]>=.3)break}else c=-1}
+    if(c<0||t[e]-t[c]<.3){if(t[e]-t[s0]>=8&&v[s0]-v[e]>=10*MPH)out.push({a:s0,b:e,gear:true});continue}   // RPM followed speed: in gear (only a long slow-down is worth saying so about; braking in gear is common)
+    const dt=(t[e]-t[s0])/Math.max(1,e-s0),hw=Math.round(.75/dt);
+    let a=c;while(a<e&&t[a]-t[c]<.8)a++;                // let the clutch-out transient settle
+    let b=e,lo=rpm[a];
+    for(let i=a;i<=e;i++){lo=Math.min(lo,rpm[i]);if(rpm[i]>lo+300){b=i-1;break}}      // RPM climbing: the clutch is back out
+    for(let i=a+hw;i<=b-hw;i++){                         // slowing far faster than road and air can: the brakes
+      const w=[],y=[];for(let j=i-hw;j<=i+hw;j++){w.push(t[j]-t[i]);y.push(v[j])}
+      const mx=w.reduce((q,x)=>q+x,0)/w.length,my=y.reduce((q,x)=>q+x,0)/y.length;let sxy=0,sxx=0;w.forEach((x,k)=>{sxy+=(x-mx)*(y[k]-my);sxx+=(x-mx)**2});
+      if(-sxy/sxx>kap*v[i]*v[i]+.15+.9){b=i-hw;break}}
+    b-=Math.round(.4/dt);                               // and the last moments before the pedal or clutch
+    if(b-a>=20)out.push({a,b,gear:false})}
+  return out}
+
+/* Two-way coasts: Drag Coefficient and Rolling Resistance together (logger 1.1). One coast sees drag and rolling resistance mixed with
+   the hill and the wind; two coasts on the same stretch in opposite directions (headings 150 degrees or more apart, middles within half
+   the longer coast plus 500 m) separate them. Each coast j obeys dv/dt = -(kap (v+w_j)^2 + C + gs_j), with kap = 0.5 rho Cd A / (m+mw)
+   and C = Crr g m/(m+mw) shared, gs_j = g sin(grade_j) m/(m+mw) known from the GPS (or barometric) elevation, and the headwind
+   w_j = +w on one coast and -w on the other (the same wind, opposite headings). With (v+w)^2 = v^2 + 2 w v + w^2 and integrating,
+   v + gs_j t = v0_j - kap I_j - 2 kap w s_j D_j - (C + kap w^2) t, where I_j is the integral of v^2, D_j of v (the distance) and s_j
+   is +1 or -1: linear in kap, kap w, C, v0_1 and v0_2, so one least-squares solve fits the wind too (the kap w^2 term, under 0.0002
+   of rolling resistance for a 5 MPH wind, is left in C). The uncertainty adds, in quadrature, the speed scatter (as coastFit), the
+   grade (each coast's elevation drift, same and opposite sign) and, for Cd, 3% of weight (a coast measures drag over mass, so Cd moves
+   with the weight). X: {t,v,m,mw,rho,area}. Returns the best pair, or null. */
+const CD_RANGE=[.2,.6],CD_SIG=.025,CD0=FIELDS.find(f=>f[0]=='cd')[2];
+function pairFit(segs,X){
+  if(!(gi&&GPS&&gi.alt!=null))return null;
+  const{t,v,m,mw,rho,area}=X,f=m/(m+mw);
+  const info=segs.filter(q=>!q.gear&&t[q.b]-t[q.a]>=20&&v[q.a]-v[q.b]>=20*MPH).map(q=>{
+    const T0=t[q.a]+gi.off,T1=t[q.b]+gi.off,p0={lat:gAt(T0,'lat'),lon:gAt(T0,'lon')},p1={lat:gAt(T1,'lat'),lon:gAt(T1,'lon')},
+      mid={lat:gAt((T0+T1)/2,'lat'),lon:gAt((T0+T1)/2,'lon')},g=elev(T0,T1);
+    if(g.grade==null||g.len<300||g.n<8)return null;
+    return{...q,v0:v[q.a]/MPH,v1:v[q.b]/MPH,head:bear(p0,p1),mid,grade:g.grade,len:g.len,baro:g.baro}}).filter(Boolean);
+  const solve=(A,B,dg)=>{   // dg: [grade error of A, of B] (fraction)
+    const rows=[];
+    [[A,0],[B,1]].forEach(([c,j])=>{const gs=G*Math.sin(Math.atan(c.grade/100+dg[j]))*f,sg=j?-1:1;let I=0,Dd=0;
+      for(let i=c.a;i<=c.b;i++){if(i>c.a){const h=t[i]-t[i-1];I+=h*(v[i]*v[i]+v[i-1]*v[i-1])/2;Dd+=h*(v[i]+v[i-1])/2}
+        const T=t[i]-t[c.a];rows.push([-I,-2*sg*Dd,-T,j?0:1,j?1:0,v[i]+gs*T])}});
+    const K=5,N=[...Array(K)].map(()=>Array(K).fill(0)),b=Array(K).fill(0);
+    for(const r of rows)for(let i=0;i<K;i++){b[i]+=r[i]*r[K];for(let k=0;k<K;k++)N[i][k]+=r[i]*r[k]}
+    const inv=invN(N);if(!inv)return null;const x=inv.map(row=>row.reduce((q,y,k)=>q+y*b[k],0));
+    let ss=0;for(const r of rows){let e=r[K];for(let k=0;k<K;k++)e-=r[k]*x[k];ss+=e*e}
+    return{kap:x[0],w:x[0]>0?x[1]/x[0]:0,C:x[2],inv,rms:Math.sqrt(ss/rows.length)}};
+  const toCd=k=>k*(m+mw)*2/(rho*area),toCrr=C=>C/(G*f);
+  let best=null;
+  for(let i=0;i<info.length;i++)for(let k=i+1;k<info.length;k++){
+    const A=info[i],B=info[k],ang=Math.abs(((A.head-B.head+540)%360)-180);
+    if(ang<150||dist(A.mid,B.mid)>Math.max(A.len,B.len)/2+500)continue;   // the same stretch: the middles within half the longer coast and 500 m
+    const s0=solve(A,B,[0,0]);if(!s0||!(s0.kap>0))continue;
+    const se=Math.max(.13,s0.rms),cd=toCd(s0.kap),crr=toCrr(s0.C),
+      eg=[A,B].map(c=>(c.baro?.4:1.5)/Math.max(c.len,1)),
+      d=[solve(A,B,[eg[0],eg[1]]),solve(A,B,[eg[0],-eg[1]])].filter(Boolean),
+      sCd=Math.hypot(se*Math.sqrt(s0.inv[0][0])*(m+mw)*2/(rho*area),...d.map(q=>toCd(q.kap)-cd),.03*cd),
+      sCrr=Math.hypot(se*Math.sqrt(s0.inv[2][2])/(G*f),...d.map(q=>toCrr(q.C)-crr));
+    if(!best||sCd<best.sCd)best={A,B,cd,crr,sCd,sCrr,wind:s0.w/MPH,rms:s0.rms/MPH,ang}}
+  return best}
+// Inverse of a small square matrix (Gauss-Jordan with partial pivoting), or null when it is singular.
+const invN=M=>{const n=M.length,A=M.map((r,i)=>[...r,...r.map((_,k)=>i==k?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];
+    const d=A[c][c];for(let k=0;k<2*n;k++)A[c][k]/=d;for(let r=0;r<n;r++)if(r!=c){const q=A[r][c];for(let k=0;k<2*n;k++)A[r][k]-=q*A[c][k]}}
+  return A.map(r=>r.slice(n))};
+
+// Fits Crr to the coast, trying the whole coast and its slow end (Crr is most of the slowing at low speed, drag at high speed) and
+// keeping the one with the smallest uncertainty. X: {t,v,kap,hwd,m,mw,grade}; grade is the Road Grade field (%).
+function coastFit(sg,X){
+  const{t,v,kap,hwd,m,mw}=X,f=(m+mw)/(m*G);let best=null;
+  for(const V of[1e9,40,33,27,20]){
+    let i0=sg.a;while(i0<sg.b&&v[i0]>V)i0++;
+    if(V<1e9&&(i0==sg.a||t[sg.b]-t[i0]<8))continue;
+    const n=sg.b-i0+1;if(n<20)continue;
+    const T=[],I=[],J=[],Y=[];let iq=0,ij=0,L=0;
+    for(let k=0;k<n;k++){const i=i0+k,u=v[i]+hwd;T.push(t[i]-t[i0]);
+      if(k){const h=T[k]-T[k-1],up=v[i-1]+hwd;iq+=h*(u*Math.abs(u)+up*Math.abs(up))/2;ij+=h*(Math.abs(u)+Math.abs(up))/2;L+=h*(v[i]+v[i-1])/2}
+      I.push(iq);J.push(ij);Y.push(v[i]+kap*iq)}
+    const mean=a=>a.reduce((q,x)=>q+x,0)/n,mt=mean(T);let stt=0;for(const x of T)stt+=(x-mt)**2;
+    if(!(stt>0))continue;
+    const sl=a=>{const ma=mean(a);let q=0;for(let k=0;k<n;k++)q+=(T[k]-mt)*(a[k]-ma);return q/stt},sy=sl(Y),my=mean(Y);
+    let ss=0;for(let k=0;k<n;k++)ss+=(Y[k]-my-sy*(T[k]-mt))**2;
+    // grade of this stretch: GPS elevation when the track has any (a stretch it does not cover well enough is skipped), else the Road Grade field
+    let gps=null;if(gi&&GPS&&gi.alt!=null){const g=elev(t[i0]+gi.off,t[sg.b]+gi.off);if(g.grade==null||g.len<150||g.n<8)continue;gps=g}
+    const gd=(gps?gps.grade:X.grade)/100,rms=Math.sqrt(ss/n),
+      sig=Math.hypot(Math.max(.13,rms)/Math.sqrt(stt)*f,           // scatter of the speed (a whole MPH is about .13 m/s rms)
+        .05*kap*sl(I)*f,                                             // drag area 5% off
+        3*MPH*2*kap*sl(J)*f,                                         // wind 3 MPH off
+        (gps?(gps.baro?.4:1.5)/Math.max(L,1):.0015));                // grade: 1.5 m of GPS elevation drift over the coast (0.4 m of barometric altitude), or 0.15% for one the user typed
+    const crr=-sy*f-Math.sin(Math.atan(gd));
+    if(!best||sig<best.sig)best={a:i0,b:sg.b,dur:t[sg.b]-t[i0],v0:v[i0]/MPH,v1:v[sg.b]/MPH,crr,sig,rms:rms/MPH,gps:!!gps,assumed:!gps&&!X.typed,grade:gd*100,len:L}}
+  return best}
+
+function analyze(reset){
+  if(!D)return;const p=P();if(reset)gi=null;wxVis();const{t,ped}=D,n=t.length;let v=D.v,rpm=D.rpm;
+  if(!D.gpsOnly&&gi){if(p.spd=='cal')v=v.map(x=>x*gi.ratio);else if(p.spd=='gps')v=t.map(x=>gAt(x+gi.off,'v'))}
+  if(D.gpsOnly)rpm=v.map(x=>p.rpmpm>0?x/MPH*p.rpmpm:NaN);
+  const sp=D.gpsOnly&&!(p.rpmpm>0),X=sp?v.map(x=>x/MPH):rpm;AX=sp?{u:'MPH',bin:2,tick:10,span:15}:{u:'RPM',bin:100,tick:500,span:1000};
+  const d=[];for(let i=1;i<n;i++)d.push(t[i]-t[i-1]);d.sort((a,b)=>a-b);const dt=d[d.length>>1]||.1;
+  const hw=Math.max(2,Math.round((.25+.12*p.smooth)/dt/2));
+  const ls=(i,a,b,y=v)=>{let sx=0,sy=0,sxx=0,sxy=0,m=b-a+1;for(let j=a;j<=b;j++){const x=t[j]-t[i];sx+=x;sy+=y[j];sxx+=x*x;sxy+=x*y[j]}
+    const den=m*sxx-sx*sx,s=den>1e-12?(m*sxy-sx*sy)/den:0;return[s,(sy-s*sx)/m]};
+  const g=[],vs=[];for(let i=0;i<n;i++){const r=ls(i,Math.max(0,i-hw),Math.min(n-1,i+hw));g.push(r[0]);vs.push(r[1])}
+  const ok=i=>(sp||rpm[i]>=1800)&&vs[i]>3&&g[i]>.3&&(!ped||ped[i]==null||ped[i]>=p.ped);
+  const raw=[];let s=-1;
+  const end=e=>{if(s>=0&&e>s&&t[e]-t[s]>=1.5){const r=X.slice(s,e+1);if(Math.max(...r)-Math.min(...r)>=AX.span)raw.push([s,e])}s=-1};
+  for(let i=0;i<=n;i++){
+    if(i<n&&ok(i)){if(s<0)s=i;else if(Math.abs(rpm[i]/vs[i]/(rpm[i-1]/vs[i-1])-1)>.08){end(i-1);s=i}}
+    else end(i-1)}
+  // A Cobb log's speed moves in whole-MPH steps (about 3 samples per step in a hard pull), and that staircase adds noise to the
+  // acceleration and makes the peak read high and late. Checked against five Dynojet pulls of one car: with the drivetrain locked,
+  // speed is RPM over a ratio, and RPM is finer. So inside a pull, when the logged speed is that coarse, speed is rebuilt as RPM over
+  // a ratio that is re-fitted in a +-1.5 s window, so it still follows slip. The ratio is fitted to the logged speed, so the scale
+  // (including a GPS calibration) is kept. GPS speed and finer logs are not stepped and are left alone.
+  const steps=[...new Set(v)].sort((x,y)=>x-y).map((x,i,u)=>x-u[i-1]).slice(1).sort((x,y)=>x-y),
+    coarse=!D.gpsOnly&&steps.length>20&&steps[steps.length>>1]>=.2;   // .2 m/s is 0.45 MPH
+  const steady=(a,b)=>{if(!coarse)return v;const y=v.slice(),W=Math.round(1.5/dt);
+    for(let j=a;j<=b;j++){let nu=0,de=0;for(let k=Math.max(a,j-W);k<=Math.min(b,j+W);k++){nu+=rpm[k]*v[k];de+=v[k]*v[k]}
+      if(nu>0&&de>0)y[j]=rpm[j]/(nu/de)}
+    return y};
+  const Tc=(p.temp-32)*5/9,T=Tc+273.15,rho=1.225*Math.pow(1-2.25577e-5*p.da*.3048,4.25588);
+  const pv=Math.min(p.humid,100)/100*610.78*Math.pow(10,7.5*Tc/(Tc+237.3)),pd=Math.max(5e4,(rho-pv/(461.495*T))*287.058*T);
+  const hwd=p.wind*MPH*Math.cos((p.wdir-p.head)*Math.PI/180),gr=Math.atan(p.grade/100);
+  const kc=corrFactor(p.corr,T,pd,pd+pv),cn=$('#corr').selectedOptions[0].textContent;
+  const srcTxt=D.gpsOnly?'GPS only':p.spd=='gps'&&gi?'Cobb log + GPS speed':p.spd=='cal'&&gi?`Cobb log scaled ×${gi.ratio.toFixed(3)} to GPS`:'Cobb log';
+  cond=`${srcTxt} · Air ${rho.toFixed(3)} kg/m³ (density altitude ${Math.round(p.da).toLocaleString()} ft, ${Math.round(p.temp)} °F, ${p.humid}% humidity) · ${hwd>=0?'headwind':'tailwind'} ${Math.abs(hwd/MPH).toFixed(1)} MPH · grade ${p.grade}% · ${p.corr=='none'?'uncorrected':`${cn} factor ${kc.toFixed(3)} applied`}`;
+  const m=(p.curb+p.load)*LB,mw=36,Ie=.2,lf=p.loss/100;
+  coast=null;
+  if(!D.gpsOnly&&ped){
+    const kap=.5*rho*p.cd*p.area/(m+mw),all=findCoasts(t,v,rpm,ped,kap);let best=null;
+    for(const sg of all.filter(q=>!q.gear)){const r=coastFit(sg,{t,v,kap,hwd,m,mw,grade:p.grade,typed:srcOf('grade')=='typed'});if(r&&(!best||r.sig<best.sig))best=r}
+    if(best){
+      const why=best.sig>CRR_SIG?'weak':best.assumed?'nogps':best.rms>1.2?'noisy':best.crr<CRR_RANGE[0]||best.crr>CRR_RANGE[1]?'range':'';
+      coast={...best,status:why||(crrAuto?'ok':'kept')};
+      if(coast.status=='ok'){p.crr=+best.crr.toFixed(3);$('#crr').value=p.crr.toFixed(3);src('crr','coast')}}
+    else if(all.some(q=>q.gear))coast={status:'gear'}
+    // two coasts the opposite way on the same stretch: drag and rolling resistance together, in place of the one-coast fit
+    const pr=pairFit(all,{t,v,m,mw,rho,area:p.area});
+    if(pr){const why=pr.rms>1.2?'noisy':pr.sCd>CD_SIG||pr.sCrr>CRR_SIG?'weak':pr.cd<CD_RANGE[0]||pr.cd>CD_RANGE[1]||pr.crr<CRR_RANGE[0]||pr.crr>CRR_RANGE[1]?'range':'';
+      const cdOwn=srcOf('cd')=='typed';
+      if(!why||!coast||coast.status!='ok')coast={pair:pr,status:why||'pair',crr:pr.crr,cdKept:!why&&cdOwn,crrKept:!why&&!crrAuto};   // a loose pair leaves a good one-coast fit alone
+      if(!why){if(!cdOwn){p.cd=+pr.cd.toFixed(3);$('#cd').value=p.cd;src('cd','coast')}
+        if(crrAuto){p.crr=+pr.crr.toFixed(3);$('#crr').value=p.crr.toFixed(3);src('crr','coast')}}}}
+  if(!(coast&&coast.status=='pair')&&srcOf('cd')=='coast'){p.cd=CD0;$('#cd').value=CD0;src('cd',null)}   // a drag value from an earlier pair
+  if((!coast||(coast.status!='ok'&&coast.status!='pair'))&&crrAuto&&srcOf('crr')=='coast'){p.crr=CRR0;$('#crr').value=CRR0;src('crr',null)}   // a value from an earlier fit
+  pulls=raw.map(([a,b])=>{const pts=[];
+    const tr=Math.round(hw/3),Y=steady(a,b);
+    for(let i=a+tr;i<=b-tr;i++){
+      const[ac,vv]=ls(i,Math.max(a,i-hw),Math.min(b,i+hw),Y);if(ac<=0||vv<=0)continue;
+      const w=rpm[i]*Math.PI/30,kr=w/vv,ei=isFinite(kr)?Ie*kr*kr*ac*vv:0;
+      const va=vv+hwd,Pw=((m+mw)*ac+.5*rho*p.cd*p.area*va*Math.abs(va)+p.crr*m*G+m*G*Math.sin(gr))*vv;
+      const Pc=Pw/(1-lf)+ei;
+      pts.push({r:X[i],s:t[i],hw:Pw/HP*kc,hp:Pc/HP*kc,tq:Pc/w*LBFT*kc,bp:D.boost?D.boost[i]:NaN})}
+    return{a,b,pts,lo:Math.round(X[a]),hi:Math.round(X[b]),dur:t[b]-t[a],rm:rpm[b]/(vs[b]/MPH),v0:vs[a]/MPH,v1:vs[b]/MPH}}).filter(q=>q.pts.length>5);
+  if(reset||sel>=pulls.length){sel=0;pulls.forEach((q,i)=>{if(q.hi-q.lo>pulls[sel].hi-pulls[sel].lo)sel=i})}
+  if(reset&&GPS&&pulls.length)return fromGPS(1);render()}
+
+function build(pull,p){
+  const B={};for(const q of pull.pts){const k=Math.round(q.r/AX.bin);(B[k]=B[k]||[]).push(q)}
+  const avg=(a,f)=>a.reduce((s,q)=>s+q[f],0)/a.length,avb=(a,f)=>{const v=a.map(q=>q[f]).filter(isFinite);return v.length?v.reduce((s,x)=>s+x,0)/v.length:NaN};
+  let c=Object.keys(B).map(Number).sort((a,b)=>a-b).map(k=>({r:avg(B[k],'r'),tm:avg(B[k],'s'),hp:avg(B[k],'hp'),tq:avg(B[k],'tq'),hw:avg(B[k],'hw'),bp:avb(B[k],'bp')}));
+  const R=Math.round(p.smooth/4);
+  if(R>0)c=c.map((q,i)=>{const a=c.slice(Math.max(0,i-R),i+R+1);return{r:q.r,tm:q.tm,hp:avg(a,'hp'),tq:avg(a,'tq'),hw:avg(a,'hw'),bp:avb(a,'bp')}});
+  let tmax=-Infinity;for(const q of c){tmax=Math.max(tmax,q.tm);q.tm=tmax}
+  return c}
+
+function roll(id,to,dec=0,na='–'){   // na: what shows when there is no value (Peak Boost Pressure says N/A: the car may not have a turbo)
+  const el=$('#'+id+' .n'),fm=x=>dec?x.toFixed(dec):String(Math.round(x));cancelAnimationFrame(el._r);el._to=to;el._d=dec;el._na=na;   // _to: the final value, which Print uses while the count-up is still running
+  if(!isFinite(to)){el.textContent=na;shown[id]=0;return}
+  const from=shown[id]||0;
+  if(reduce||from===to){el.textContent=fm(to);shown[id]=to;return}
+  const t0=performance.now(),dur=from?600:1500;
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=fm(v);shown[id]=v;if(k<1)el._r=requestAnimationFrame(step);else shown[id]=to};
+  el._r=requestAnimationFrame(step)}
+const HINT='Hover or touch the graph for exact values';
+// Where the playback is when it is `g` (0..1) of the way through the plotted part of the pull, by log time, not by rpm:
+// x is the rpm (or mph) reached, s the seconds elapsed, q the nearest point of the curve.
+function playAt(g){
+  const n=cur.length,T0=cur[0].tm,T1=cur[n-1].tm;
+  if(g>=1||n<2)return{x:cur[n-1].r,s:T1-T0,q:cur[n-1]};
+  const e=T0+g*(T1-T0);let i=0;while(i<n-1&&cur[i].tm<e)i++;
+  const a=cur[Math.max(0,i-1)],b=cur[i],f=b.tm>a.tm?Math.min(1,Math.max(0,(e-a.tm)/(b.tm-a.tm))):1;
+  return{x:a.r+(b.r-a.r)*f,s:e-T0,q:f<.5?a:b}}
+// Replay runs in real time: it takes as long as the pull did and speeds up and slows down with the engine.
+function replay(){
+  cancelAnimationFrame(gAF);if(reduce||!cur||cur.length<2){grow=1;draw();return}
+  const t0=performance.now(),span=()=>Math.max(.3,cur[cur.length-1].tm-cur[0].tm);
+  const step=now=>{
+    if(!cur||cur.length<2){grow=1;return}
+    grow=Math.min(1,(now-t0)/1000/span());draw();
+    if(grow<1){const a=playAt(grow),q=a.q;
+      $('#ro').textContent=`${a.s.toFixed(1)} s · ${Math.round(a.x).toLocaleString()} ${AX.u} · ${Math.round(q.hp)} HP · ${isFinite(q.tq)?Math.round(q.tq)+' lb-ft · ':''}${Math.round(q.hw)} WHP`;
+      gAF=requestAnimationFrame(step)}
+    else $('#ro').textContent=HINT};
+  grow=0;gAF=requestAnimationFrame(step)}
+
+// The coast-down line under the log message: what was found, what it was used for, or why not.
+function coastLine(c){
+  const e=document.createElement('span'),ap=x=>{const q=document.createElement('span');q.className='ap';q.textContent=x;return q};e.id='coastmsg';e.append(document.createElement('br'));
+  if(c.pair){const q=c.pair,cr=x=>`${Math.round(q[x].v0)} to ${Math.round(q[x].v1)} MPH heading ${Math.round(q[x].head)}°`;
+    const both=`two coasts the opposite way on the same stretch (${cr('A')}, and ${cr('B')})`,pc=`+/-${q.sCd.toFixed(3)}`,pr=`+/-${Math.max(.0005,q.sCrr).toFixed(4)}`;
+    if(c.status=='pair'){e.append(c.cdKept?`Drag Coefficient measures ${q.cd.toFixed(3)} (${pc}) from ${both}; the value you typed was kept. `:'Drag Coefficient set to ',...(c.cdKept?[]:[ap(q.cd.toFixed(3)),` (${pc}) from ${both}, at the Frontal Area, weight and air in the fields, with ${Math.abs(q.wind).toFixed(1)} MPH of wind along the road. `]),
+      ...(c.crrKept?[`Rolling resistance measures ${q.crr.toFixed(3)} (${pr}); the value you typed was kept.`]:['Rolling Resistance set to ',ap(q.crr.toFixed(3)),` (${pr}).`]))}
+    else if(c.status=='weak')e.append(`Drag and rolling resistance from ${both} are only good to ${pc} and ${pr}, too loose to use, so the fields were left alone. Longer coasts from higher speed, and a known weight, tighten them.`);
+    else if(c.status=='noisy')e.append(`Of ${both}, at least one did not look like a clean coast (braking, or the clutch coming back?), so they were not used.`);
+    else e.append(`From ${both}, drag coefficient ${q.cd.toFixed(3)} and rolling resistance ${q.crr.toFixed(3)} are outside the believable range, so they were not used. Check the weight and Frontal Area fields, and that the road was the same both ways.`);
+    return e}
+  if(c.status=='gear'){e.append("The off-throttle slow-down was in gear, where the engine's own braking adds drag, so it was not used for rolling resistance. Press the clutch in (or shift to neutral) to coast.");return e}
+  const pm=`+/-${+Math.max(.001,Math.round(c.sig*2000)/2000).toFixed(4)}`,r3=c.crr.toFixed(3),
+    run=`${Math.round(c.dur)} s coast (${Math.round(c.v0)} to ${Math.round(c.v1)} MPH)`;
+  if(c.status=='ok')e.append('Rolling Resistance set to ',ap(r3),` from a ${run}, about ${pm}.`+(c.gps?` Its grade, ${c.grade.toFixed(1)}%, is from the GPS elevation.`:` Its grade was taken as the Road Grade field's ${c.grade.toFixed(1)}%.`));
+  else if(c.status=='kept')e.append(`A ${run} measures rolling resistance at ${r3} (${pm}). The value you typed was kept.`);
+  else if(c.status=='weak')e.append(`A ${run} gives rolling resistance ${r3} but only to about ${pm}, too loose to use, so the field was left alone. Coast from 70 MPH or more down to about 30 MPH with the clutch in (about a minute) for a firm number.`);
+  else if(c.status=='nogps')e.append(`A ${run} gives rolling resistance ${r3}, but with no GPS elevation the road's slope is unknown, and every 0.1% of grade reads as 0.001 of rolling resistance, so the field was left alone. Load a GPS file with the log, or type the road grade, to use it.`);
+  else if(c.status=='noisy')e.append(`A ${run} did not look like a clean coast (braking, or the clutch coming back?), so it was not used.`);
+  else e.append(`A ${run} gives rolling resistance ${r3}, outside the believable range (${CRR_RANGE[0]} to ${CRR_RANGE[1]}), so it was not used. A hill, a headwind or braking would cause that.`);
+  return e}
+
+function render(){
+  const S=$('#pull'),old=$('#nopull'),oc=$('#coastmsg');if(old)old.remove();if(oc)oc.remove();$('#spd').disabled=!(D&&!D.gpsOnly&&gi);
+  $('#cond').textContent=pulls.length?cond+(pulls[sel]&&isFinite(pulls[sel].rm)&&!D.gpsOnly?` · this pull is about ${pulls[sel].rm.toFixed(1)} RPM per MPH`:''):'';
+  S.innerHTML=pulls.map((q,i)=>`<option value="${i}">Pull ${i+1}: ${q.lo.toLocaleString()}–${q.hi.toLocaleString()} ${AX.u}, ${q.dur.toFixed(1)} s</option>`).join('')||'<option>No pull selected</option>';
+  S.disabled=!pulls.length;hov=-1;if(fresh)shown={};
+  if(!pulls.length){cur=null;['s1','s2','s3','s4'].forEach(i=>{roll(i,NaN);$('#'+i+' em').textContent=''});toApp({type:'peaks',pulls:0});
+    if(D){const e=document.createElement('span'),b=document.createElement('b');e.id='nopull';e.className='bad';b.textContent='No full-throttle pulls found.';
+      e.append(document.createElement('br'),b,' Log a clean pull with the pedal fully down, or lower the throttle position (%).');$('#msg').append(e)}
+    $('#ro').textContent='';$('#print').disabled=true;fresh=false;draw();return}
+  if(coast)$('#msg').append(coastLine(coast));
+  $('#print').disabled=false;S.value=sel;const pp=P();cur=build(pulls[sel],pp);
+  const pk=f=>cur.reduce((b,q)=>q[f]>b[f]||!isFinite(b[f])?q:b),h=pk('hp'),t=pk('tq'),w=pk('hw'),b=pk('bp'),hasT=isFinite(t.tq),hasB=isFinite(b.bp);
+  const at=q=>AX.u=='MPH'?Math.round(q.r)+' MPH':(Math.round(q.r/10)*10).toLocaleString()+' RPM';
+  roll('s1',h.hp);roll('s2',hasT?t.tq:NaN);roll('s3',w.hw);roll('s4',hasB?b.bp:NaN,1,'N/A');
+  toApp({type:'peaks',pull:sel+1,pulls:pulls.length,axis:AX.u,hp:h.hp,hpAt:h.r,tq:hasT?t.tq:null,tqAt:hasT?t.r:null,whp:w.hw,boost:hasB?b.bp:null});
+  $('#s1 em').textContent=`at ${at(h)}`;
+  $('#s2 em').textContent=hasT?`at ${at(t)}`:'Enter RPM per MPH (under Car & Conditions) to get torque';
+  $('#s3 em').textContent=`at ${at(w)}`;
+  $('#s4 em').textContent=hasB?`at ${at(b)}`:D.gpsOnly?'Needs a log with a boost column':'No boost column found in this log';
+  $('#ro').textContent=HINT;
+  if(fresh){fresh=false;replay()}else draw()}
+
+function draw(){
+  const c=$('#cv'),x=c.getContext('2d'),d=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);paint(x,W,H,grow,hov,1)}
+// Draws the graph on any 2D context of size W x H. g: how much of the pull to show (0 to 1); hv: the hovered point (-1 for none);
+// live: true only for the page's own canvas, which owns the hover mapping. Print calls it with g=1 on its own canvas.
+function paint(x,W,H,g,hv,live){
+  const cs=getComputedStyle(document.documentElement),F=cs.getPropertyValue('--mono'),C=n=>cs.getPropertyValue(n).trim(),RGB=C('--rgb');
+  x.fillStyle=C('--screen');x.fillRect(0,0,W,H);x.font='19px '+F;
+  if(!cur){x.fillStyle=C('--mut');x.textAlign='center';x.fillText('No data loaded.',W/2,H/2-6);x.fillText('Drop a log or GPS file to start.',W/2,H/2+16);return}
+  const l=50,r=46,t=30,b=30,rs=cur.map(q=>q.r),mn=Math.min(...rs),mxr=Math.max(...rs),x0=Math.floor(mn/AX.tick)*AX.tick,x1=Math.max(x0+AX.tick,Math.ceil(mxr/AX.tick)*AX.tick);
+  const ym=Math.max(...cur.map(q=>Math.max(q.hp,isFinite(q.tq)?q.tq:0))),st=ym>250?100:50,y1=Math.ceil(ym*1.05/st)*st;
+  const X=v=>l+(v-x0)/(x1-x0)*(W-l-r),Y=v=>t+(1-v/y1)*(H-t-b),xs=W<520?AX.tick*2:AX.tick;
+  if(live)mp={inv:px=>x0+(px-l)/(W-l-r)*(x1-x0)};
+  x.strokeStyle=`rgba(${RGB},.26)`;x.lineWidth=1;x.setLineDash([2,5]);x.beginPath();
+  for(let v=st;v<=y1;v+=st){x.moveTo(l,Math.round(Y(v))+.5);x.lineTo(W-r,Math.round(Y(v))+.5)}
+  for(let v=Math.ceil(x0/xs)*xs;v<=x1;v+=xs){x.moveTo(Math.round(X(v))+.5,t);x.lineTo(Math.round(X(v))+.5,H-b)}
+  x.stroke();x.setLineDash([]);
+  x.strokeStyle=C('--dim');x.beginPath();x.moveTo(l+.5,t);x.lineTo(l+.5,H-b+.5);x.lineTo(W-r,H-b+.5);x.stroke();
+  x.fillStyle=C('--mut');x.textAlign='right';
+  for(let v=0;v<=y1;v+=st)x.fillText(v,l-8,Y(v)+5);
+  x.textAlign='center';
+  for(let v=Math.ceil(x0/xs)*xs;v<=x1;v+=xs)x.fillText(AX.u=='RPM'?v/1000+'K':v,X(v),H-9);
+  x.textAlign='left';x.fillText('HP / lb-ft',4,18);x.textAlign='right';x.fillText(AX.u,W-4,H-9);
+  const xc=playAt(g).x,tip={},col={hp:C('--s1'),tq:C('--s2'),hw:C('--s3')};
+  const pts=k=>{const P=[];
+    for(let i=0;i<cur.length;i++){const q=cur[i];if(!isFinite(q[k]))continue;
+      if(q.r<=xc)P.push([X(q.r),Y(q[k])]);else{const o=cur[i-1];if(o&&isFinite(o[k])){const w=(xc-o.r)/(q.r-o.r);P.push([X(xc),Y(o[k]+(q[k]-o[k])*w)])}break}}
+    return P};
+  const trace=(k,dash)=>{const P=pts(k);if(!P.length)return;
+    x.save();x.shadowColor=col[k];x.shadowBlur=9;x.lineWidth=2.2;x.lineJoin='round';x.strokeStyle=col[k];x.setLineDash(dash||[]);
+    x.beginPath();P.forEach(([a,b2],i)=>i?x.lineTo(a,b2):x.moveTo(a,b2));x.stroke();x.restore();tip[k]=P[P.length-1]};
+  trace('hw',[9,6]);trace('tq');trace('hp');
+  const sq=(p,s,cl)=>{x.save();x.shadowColor=cl;x.shadowBlur=10;x.fillStyle=cl;x.fillRect(Math.round(p[0])-s/2,Math.round(p[1])-s/2,s,s);x.restore()};
+  if(hv>=0){const q=cur[hv],px=Math.round(X(q.r))+.5;x.save();x.globalAlpha=.55;x.strokeStyle=C('--hi');x.setLineDash([4,4]);x.beginPath();x.moveTo(px,t);x.lineTo(px,H-b);x.stroke();x.restore();
+    ['hp','tq'].forEach(k=>{if(isFinite(q[k]))sq([X(q.r),Y(q[k])],9,col[k])})}
+  if(g<1){if(Math.floor(performance.now()/160)%2||reduce)['hp','tq'].forEach(k=>{if(tip[k])sq(tip[k],9,C('--hi'))})}
+  else{const L=[['hp','HP'],['tq','TQ'],['hw','WHP']].filter(a=>tip[a[0]]).sort((a,b)=>tip[a[0]][1]-tip[b[0]][1]);let py=-1e9;x.textAlign='left';
+    L.forEach(([k,s])=>{const y=Math.max(tip[k][1]+5,py+15);py=y;x.fillStyle=col[k];x.fillText(s,tip[k][0]+9,y)})}}
+
+function hover(e){
+  if(!cur)return;
+  if(grow<1){if(e.type!='pointerdown')return;cancelAnimationFrame(gAF);grow=1}   // a click or tap while it plays skips to the end
+  const rc=e.target.getBoundingClientRect(),rp=mp.inv(e.clientX-rc.left);
+  let bi=0;cur.forEach((q,i)=>{if(Math.abs(q.r-rp)<Math.abs(cur[bi].r-rp))bi=i});hov=bi;const q=cur[bi];
+  $('#ro').textContent=`${Math.round(q.r).toLocaleString()} ${AX.u} · ${Math.round(q.hp)} HP · ${isFinite(q.tq)?Math.round(q.tq)+' lb-ft · ':''}${Math.round(q.hw)} WHP`;if(grow>=1)draw()}
+$('#cv').addEventListener('pointermove',hover);$('#cv').addEventListener('pointerdown',hover);
+$('#cv').addEventListener('pointerleave',()=>{hov=-1;if(cur){if(grow>=1)$('#ro').textContent=HINT;draw()}});
+
+function calcDA(){
+  const p=P(),Tc=(p.temp-32)*5/9,T=Tc+273.15,pa=atm.baro>0?atm.baro*6894.76:atm.wp>0?atm.wp:atm.alt!=null?101325*Math.pow(1-2.25577e-5*atm.alt*.3048,5.25588):null;
+  if(pa==null)return null;
+  const pv=Math.min(p.humid,100)/100*610.78*Math.pow(10,7.5*Tc/(Tc+237.3)),rho=(pa-pv)/(287.058*T)+pv/(461.495*T);
+  return 44330.77*(1-Math.pow(rho/1.225,1/4.25588))/.3048}
+function syncDA(){if(!daAuto)return;const d=calcDA();if(d!=null){$('#da').value=Math.round(d);src('da',atm.baro>0?'log':atm.wp>0?'weather':'gps')}}
+
+function load(text,name,fname){   // fname: what Print names its file after, when it is not the name shown in the message
+  const M=$('#msg');fresh=true;wxReq++;$('#wxmsg').textContent='';
+  try{D=parse(text);logName=fname||name;M.className='msg';M.textContent=`${name}: ${D.n.toLocaleString()} rows. ${D.info}`;clearSrc();crrAuto=true;if(D.amb!=null){$('#temp').value=D.amb;src('temp','log')}
+    // the vehicle profile from the Dyno Logger app, unless the field was typed here
+    const vs=[];for(const[k,x]of Object.entries(D.veh))if(srcOf(k)!='typed'){const dec=k=='cd'?3:k=='area'?2:0;$('#'+k).value=+x.toFixed(dec);src(k,'log');vs.push(fieldLabel(k).firstChild.textContent.replace(/ \(.*/,'')+' '+(+x.toFixed(dec)).toLocaleString())}
+    if(vs.length)M.textContent+=` From the logger app's vehicle profile: ${vs.join(', ')}.`;atm.baro=D.baro||0;atm.wp=0;daAuto=true;syncDA();if(atm.baro)M.textContent+=` Density altitude set to ${$('#da').value} ft from the log's pressure and temperature.`;analyze(true);if(!gi)logWx()}
+  catch(e){D=null;logName='';pulls=[];M.className='msg err';M.textContent=e.message;render();wxVis()}}
+
+function demo(){
+  const p=P(),TQ=[[2000,240],[2500,300],[3000,340],[3500,360],[4000,362],[4500,355],[5000,345],[5500,328],[6000,308],[6500,275],[6800,255]];
+  const tq=r=>{if(r<=2000)return 240;for(let i=1;i<TQ.length;i++)if(r<=TQ[i][0]){const[a,b]=TQ[i-1],[c,e]=TQ[i];return b+(e-b)*(r-a)/(c-a)}return 255};
+  const k=150,m=(p.curb+p.load)*LB+36+.2*Math.pow(k*Math.PI/30,2),rows=['Time (msec),Engine Speed (RPM),Vehicle Speed (MPH),Accel. Pedal Position (%),Ambient Air Temp (F),Boost Press. (psi)'];
+  const bst=r=>r<2000?3:r<3600?3+16*(r-2000)/1600:r<4500?19+(r-3600)/900:20-5*(r-4500)/2200;
+  let v=2400/k;
+  for(let time=0;k*v<6700;time+=80){
+    const r=k*v,Pc=tq(r)/LBFT*r*Math.PI/30,F=Pc*(1-p.loss/100)/v;
+    const a=(F-.5*1.2*p.cd*p.area*v*v-p.crr*(p.curb+p.load)*LB*G)/m;
+    rows.push(`${time},${Math.round(r+(Math.random()-.5)*40)},${Math.round(v/MPH)},100,${(p.temp+(Math.random()-.5)*2).toFixed(1)},${(bst(r)+(Math.random()-.5)*.4).toFixed(1)}`);v+=a*.08}
+  load(rows.join('\n'),'Simulated demo log (about 350 HP tune)','Demo')}
+
+const R2=Math.PI/180,dist=(p,q)=>6371000*Math.hypot((q.lon-p.lon)*R2*Math.cos((p.lat+q.lat)/2*R2),(q.lat-p.lat)*R2),
+ bear=(p,q)=>(Math.atan2((q.lon-p.lon)*Math.cos((p.lat+q.lat)/2*R2),q.lat-p.lat)/R2+360)%360;
+function parseGPS(text){
+  let P=[],auto=false;
+  if(/<trkpt|<rtept/i.test(text)){
+    for(const m of text.matchAll(/<(?:trkpt|rtept)([^>]*)>([\s\S]*?)<\/(?:trkpt|rtept)>/gi)){
+      const la=/lat="([^"]+)"/.exec(m[1]),lo=/lon="([^"]+)"/.exec(m[1]),el=/<ele>([^<]+)</.exec(m[2]),tm=/<time>([^<]+)</.exec(m[2]),sp=/<speed>([^<]+)</.exec(m[2]),ra=/<(?:\w+:)?relalt>([^<]+)</.exec(m[2]);
+      // relalt: the Dyno Logger app's barometric altitude change (m), in its own namespace; a much steadier grade than GPS <ele>
+      if(la&&lo&&tm)P.push({lat:+la[1],lon:+lo[1],ele:el?+el[1]:null,t:Date.parse(tm[1])/1e3,v:sp?+sp[1]:null,ra:ra&&isFinite(+ra[1])?+ra[1]:null})}
+  }else{
+    const L=text.replace(/\r/g,'').split('\n').filter(l=>l.trim()),hi=Math.max(0,L.findIndex(l=>/lat/i.test(l)&&/lon|lng/i.test(l))),H=L[hi].split(',').map(s=>s.trim().replace(/"/g,'')),f=re=>H.findIndex(h=>re.test(h));
+    const la=f(/^lat/i),lo=f(/^(lon|lng)/i),el=f(/ele|alt/i),tm=f(/time|date|stamp/i),sp=f(/^speed|velocity/i);
+    let su=sp<0?1:/mph/i.test(H[sp])?MPH:/km|kph/i.test(H[sp])?1/3.6:/m\/s/i.test(H[sp])?1:0;auto=su===0;if(auto)su=1;
+    if(la<0||lo<0||tm<0)throw Error('GPS file needs latitude, longitude and time. Use a RaceBox or Dragy .csv, a .gpx track, or a .csv with lat, lon and time columns.');
+    for(const l of L.slice(hi+1)){const c=l.split(',').map(s=>s.replace(/"/g,'').trim());let t=+c[tm];
+      if(isNaN(t)){const q=c[tm];t=Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(q)?q:q.replace(' ','T')+'Z')/1e3}else if(t>1e11)t/=1e3;
+      if([t,+c[la],+c[lo]].some(isNaN))continue;P.push({lat:+c[la],lon:+c[lo],ele:el>=0&&c[el]!==''&&!isNaN(+c[el])?+c[el]:null,t,v:sp>=0&&c[sp]!==''&&!isNaN(+c[sp])?+c[sp]*su:null})}}
+  P=P.filter(p=>isFinite(p.t)&&isFinite(p.lat)).sort((a,b)=>a.t-b.t).filter((p,i,A)=>!i||p.t>A[i-1].t);
+  if(P.length<10)throw Error('Only '+P.length+' usable GPS points were found in that file.');
+  if(auto){let a=0,b=0,n=0;for(let i=1;i<P.length;i++){const q=P[i];if(q.v>3){a+=dist(P[i-1],q)/(q.t-P[i-1].t);b+=q.v;n++}}
+    const k=n?a/b:1,cc=[1,1/3.6,MPH].reduce((m,z)=>Math.abs(Math.log(z/k))<Math.abs(Math.log(m/k))?z:m);P.forEach(p=>{if(p.v!=null)p.v*=cc})}
+  P.forEach((p,i)=>{if(p.v==null){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];p.v=dist(a,b)/(b.t-a.t)}});
+  P.hz=(P.length-1)/(P[P.length-1].t-P[0].t);return P}
+
+const gAt=(T,k)=>{const g=GPS;let lo=0,hi=g.length-1;if(T<=g[0].t)return g[0][k];if(T>=g[hi].t)return g[hi][k];while(hi-lo>1){const m=(lo+hi)>>1;g[m].t<=T?lo=m:hi=m}const w=(T-g[lo].t)/(g[hi].t-g[lo].t);return g[lo][k]*(1-w)+g[hi][k]*w};
+
+// Mean altitude (ft) and road grade (%, the slope of a straight line through elevation against distance travelled) of the GPS points
+// between two GPS times; n and len (metres of track) say how much it was fitted to.
+function elev(T0,T1){
+  const W=GPS.filter(p=>p.t>=T0&&p.t<=T1&&p.ele!=null);let grade=null,alt=null,len=0;
+  if(W.length){alt=W.reduce((s,p)=>s+p.ele,0)/W.length/.3048}
+  // grade from the phone's barometric altitude when every point has it, else from GPS elevation
+  const baro=W.length>=4&&W.every(p=>p.ra!=null),z=p=>baro?p.ra:p.ele;
+  if(W.length>=4){const X=[0];for(let i=1;i<W.length;i++)X.push(X[i-1]+dist(W[i-1],W[i]));len=X[X.length-1];
+    const mx=X.reduce((s,x)=>s+x,0)/X.length,my=W.reduce((s,p)=>s+z(p),0)/W.length;let sxy=0,sxx=0;W.forEach((p,i)=>{sxy+=(X[i]-mx)*(z(p)-my);sxx+=(X[i]-mx)**2});
+    if(sxx>0)grade=sxy/sxx*100}
+  return{grade,alt,len,n:W.length,baro}}
+
+function matchGPS(a,b){
+  const{t,v}=D,g=GPS,L=t[b]-t[a],T0=g[0].t,T1=g[g.length-1].t;
+  if(T1-T0<L)return null;
+  const at=gAt;
+  const E=[];let nx=0;for(let i=a;i<=b;i++)if(t[i]-t[a]>=nx){E.push([t[i]-t[a],v[i]]);nx+=.5}
+  let best=1e9,bs=T0,sc=1;
+  if(D.gpsOnly){best=0;bs=T0+t[a]}else for(let S=T0;S<=T1-L;S+=.1){let gu=0,uu=0,gg=0;for(const[x,u]of E){const y=at(S+x,'v');gu+=y*u;uu+=u*u;gg+=y*y}
+    const k=gu/uu,e=Math.sqrt(Math.max(0,gg-k*gu)/E.length);if(e<best){best=e;bs=S;sc=k}}
+  const sg=sc,se=1;
+  const{grade,alt}=elev(bs,bs+L);
+  const p0={lat:at(bs,'lat'),lon:at(bs,'lon')},p1={lat:at(bs+L,'lat'),lon:at(bs+L,'lon')};
+  return{off:bs-t[a],err:best,ratio:sg/se,head:bear(p0,p1),grade,alt,lat:p0.lat,lon:p0.lon,T:bs}}
+
+let wxUrl='',wxReq=0,headSet=false;
+function fromGPS(init){
+  gi=null;const q=pulls[sel],M=$('#gmsg');
+  if(GPS&&D&&q){gi=matchGPS(q.a,q.b);
+    if(gi){if(init&&!D.gpsOnly)$('#spd').value=GPS.hz>=5?'gps':'ecu';const day=x=>new Date(x*1e3).toISOString().slice(0,10),recent=Date.now()/1e3-gi.T<60*86400;
+      wxUrl=`https://${recent?'api.open-meteo.com/v1/forecast':'archive-api.open-meteo.com/v1/archive'}?latitude=${gi.lat.toFixed(2)}&longitude=${gi.lon.toFixed(2)}&start_date=${day(gi.T)}&end_date=${day(gi.T+86400)}&hourly=relative_humidity_2m,wind_speed_10m,wind_direction_10m,temperature_2m,pressure_msl&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=GMT`;$('#wxlink').href=wxUrl;$('#wxman').open=false;$('#wxget').disabled=false;
+      wxReq++;atm.wp=0;$('#wxin').value='';$('#wxmsg').textContent='';setTimeout(()=>{if(!logWx())getWx()});   // the logger app's weather if the log has it, else fetched for the matched pull, no tap needed
+      const f=(id,x)=>$('#'+id).value=x;f('head',Math.round(gi.head));src('head','gps');f('grade',gi.grade==null?0:gi.grade.toFixed(1));src('grade',gi.grade==null?null:'gps');if(gi.alt!=null){atm.alt=gi.alt;syncDA()}
+      const dv=100/gi.ratio-100;M.className='msg'+(gi.err>3*MPH?' err':'');
+      M.textContent=`${D.gpsOnly?'Pull located':'GPS matched to this pull (speed error '+(gi.err/MPH).toFixed(1)+' MPH)'} near ${gi.lat.toFixed(4)}, ${gi.lon.toFixed(4)} at ${new Date(gi.T*1e3).toLocaleString()}. Heading ${Math.round(gi.head)}°, grade ${gi.grade==null?'unknown (no elevation)':gi.grade.toFixed(1)+'%'}.${D.gpsOnly?'':` ECU speed reads ${dv>=0?'+':''}${dv.toFixed(1)}% vs GPS.`}`+(gi.err>3*MPH?' The match is poor, so check that this is the right track.':'')}
+    else{M.className='msg err';M.textContent='The GPS track is shorter than this pull, so it could not be matched.'}}
+  analyze(false)}
+function gpsOnly(){
+  atm.baro=0;atm.wp=0;const g=GPS,t0=g[0].t;D={t:g.map(p=>p.t-t0),v:g.map(p=>p.v),rpm:g.map(()=>NaN),ped:null,n:g.length,gpsOnly:true};
+  $('#msg').className='msg';$('#msg').textContent='GPS only: power is plotted against speed. Enter RPM per MPH for your gear (under Car & Conditions) to get RPM and torque.';analyze(true)}
+const readGPS=f=>f&&f.text().then(tx=>{const M=$('#gmsg');
+  try{GPS=parseGPS(tx);gpsName=f.name;fresh=true;M.className='msg';M.textContent=`${f.name}: ${GPS.length} GPS points at about ${Math.round(GPS.hz)} Hz.`;
+    if(!D||D.gpsOnly)gpsOnly();else if(pulls.length)fromGPS(1);count('gps-loaded',1)}
+  catch(er){GPS=null;gpsName='';gi=null;M.className='msg err';M.textContent=er.message}});
+$('#gps').onchange=e=>{const f=e.target.files[0];e.target.value='';readGPS(f)};
+const gz=$('#gdrop');gz.ondragover=e=>{e.preventDefault();gz.classList.add('on')};gz.ondragleave=()=>gz.classList.remove('on');
+gz.ondrop=e=>{e.preventDefault();gz.classList.remove('on');readGPS(e.dataTransfer.files[0])};
+$('#replay').onclick=()=>{fresh=true;render()};
+
+/* Print: saves a PNG of the four result tiles, the whole graph and Car & Conditions. It is drawn on its own canvas, not
+   copied from the screen, so it comes out the same size on a phone as on a desktop (the page at its widest, twice over),
+   shows the full curve even mid-replay, and includes the fields even when Car & Conditions is collapsed. It reads the
+   live values (tile peaks, the FIELDS inputs, the selects), so new fields appear without any change here.
+   The metrics (offsets, sizes, 0.79em ascent of VT323) were measured from the page at 1160px; sheet() returns the height. */
+function sheet(x,S,W){
+  const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),F=C('--mono'),RGB=C('--rgb'),
+    P=20,IW=W-2*P,GL=`rgba(${RGB},.32)`,hi=C('--hi'),mut=C('--mut'),dim=C('--dim'),fg=C('--fg');
+  x.setTransform(S,0,0,S,0,0);x.textBaseline='alphabetic';x.fillStyle=C('--bg');x.fillRect(0,0,W,1e4);
+  const ft=(sz,s)=>{x.font=sz+'px '+F;return s==null?0:x.measureText(s).width};
+  // Text in a line box of height lh whose top is `top`; o.max shrinks it to fit (for fallback fonts), o.gl is the glow
+  const T=(s,px,top,sz,lh,col,o={})=>{
+    if(o.max&&ft(sz,s)>o.max)sz=Math.max(10,Math.floor(sz*o.max/ft(sz,s)));
+    ft(sz);x.fillStyle=col;x.textAlign=o.al||'left';x.shadowColor=o.gl||'transparent';x.shadowBlur=o.gl?(o.bl||5)*S:0;
+    x.fillText(s,px,top+(lh-sz)/2+.79*sz);x.shadowBlur=0;x.shadowColor='transparent'};
+  const wrap=(s,w,sz)=>{ft(sz);const out=[];let ln='';
+    for(const wd of s.split(' ')){const t=ln?ln+' '+wd:wd;if(ln&&x.measureText(t).width>w){out.push(ln);ln=wd}else ln=t}
+    out.push(ln);return out};
+  // A fieldset border with a gap in the top edge for its legend (which starts 15px in and is lw wide)
+  const box=(bx,by,w,h,col,lw)=>{const t=by+13.5,r=bx+w-.5,b=by+h-.5;
+    x.strokeStyle=col;x.lineWidth=1;x.beginPath();x.moveTo(bx+15+lw,t);x.lineTo(r,t);x.lineTo(r,b);x.lineTo(bx+.5,b);x.lineTo(bx+.5,t);x.lineTo(bx+15,t);x.stroke()};
+  const arrow=(ax,ay)=>{x.fillStyle=fg;x.beginPath();x.moveTo(ax,ay-4);x.lineTo(ax+12,ay-4);x.lineTo(ax+6,ay+4);x.fill()};
+  const field=(bx,by,w,h)=>{x.fillStyle='#000';x.fillRect(bx,by,w,h);x.strokeStyle=dim;x.lineWidth=1;x.strokeRect(bx+.5,by+.5,w-1,h-1)};
+
+  // Power tiles
+  let y=P;const GAP=14,TW=(IW-3*GAP)/4,
+    tiles=['s1','s2','s3','s4'].map(id=>{const e=document.getElementById(id),n=e.querySelector('.n')._to,lg=e.querySelector('legend');
+      return{col:getComputedStyle(lg).color,title:lg.textContent,num:isFinite(n)?(e.querySelector('.n')._d?n.toFixed(e.querySelector('.n')._d):String(Math.round(n))):(e.querySelector('.n')._na||'\u2013'),unit:e.querySelector('i').textContent,cap:e.querySelector('em').textContent}}),
+    caps=tiles.map(t=>wrap(t.cap,TW-30,20)),TH=112+21*Math.max(...caps.map(l=>l.length))+13;
+  tiles.forEach((t,i)=>{
+    const bx=P+Math.round(i*(TW+GAP)),w=Math.round(TW);
+    box(bx,y,w,TH,t.col,ft(22,t.title)+16);
+    T(t.title,bx+23,y,22,26.4,t.col,{gl:GL});
+    T(t.num,bx+15,y+30,78,78,t.col,{gl:t.col,bl:14});
+    T(t.unit,bx+15+ft(78,t.num)+8,y+71,26,26,t.col);
+    caps[i].forEach((ln,k)=>T(ln,bx+15,y+112+21*k,20,21,t.col,{gl:GL}))});
+  y+=TH+16;
+
+  // Dyno Run: pull, key, graph, conditions line
+  const rx=P,ix=P+15,iw=IW-30,gw=iw-2,gh=350,sel=$('#pull').selectedOptions[0].textContent;
+  const sw=ft(22,sel)+34;field(ix,y+39,sw,30);T(sel,ix+7,y+40,22,28,hi);arrow(ix+sw-20,y+54);
+  let kr=ix+iw;
+  [...document.querySelectorAll('.run .lg span')].reverse().forEach(s=>{
+    const col=getComputedStyle(s).color,tx=s.textContent,w=29+ft(20,tx),kx=kr-w;
+    x.save();x.shadowColor=col;x.shadowBlur=7*S;x.fillStyle=col;
+    if(s.classList.contains('d'))for(let d=0;d<22;d+=9)x.fillRect(kx+d,y+53,Math.min(6,22-d),3);else x.fillRect(kx,y+53,22,3);
+    x.restore();T(tx,kx+29,y+42,20,24,col,{gl:GL});kr=kx-16});
+  const gx=ix,gy=y+81;
+  x.strokeStyle=C('--faint');x.lineWidth=1;x.strokeRect(gx+.5,gy+.5,iw-1,gh+1);
+  x.save();x.translate(gx+1,gy+1);x.beginPath();x.rect(0,0,gw,gh);x.clip();paint(x,gw,gh,1,-1,0);x.restore();
+  const cl=wrap('# '+$('#cond').textContent,iw,19),cy0=gy+gh+2+8;
+  cl.forEach((ln,k)=>{const top=cy0+k*20.9;
+    if(!k){T('# ',ix,top,19,20.9,dim,{gl:GL});T(ln.slice(2),ix+ft(19,'# '),top,19,20.9,mut,{gl:GL})}else T(ln,ix,top,19,20.9,mut,{gl:GL})});
+  const RH=Math.round(cy0+cl.length*20.9+15-y);
+  box(rx,y,IW,RH,dim,ft(22,'Dyno Run')+16);T('Dyno Run',rx+23,y,22,26.4,hi,{gl:GL});
+  y+=RH+16;
+
+  // Car & Conditions: every field, then the selects and the smoothing slider
+  const ck='- '+$('#condtg').textContent,fl=[...document.querySelectorAll('#fields label')],
+    nc=Math.max(1,Math.floor((iw+16)/184)),cw=(iw-(nc-1)*16)/nc,fy0=y+37;
+  fl.forEach((l,i)=>{const fx=ix+Math.round((i%nc)*(cw+16)),fy=fy0+Math.floor(i/nc)*60,w=Math.round(cw);
+    T(l.firstChild.textContent,fx,fy,20,21,mut,{gl:GL,max:w});
+    field(fx,fy+23,w,27);T(l.querySelector('input').value,fx+7,fy+24,22,25,hi,{max:w-14})});
+  let oy=fy0+Math.ceil(fl.length/nc)*60-10+14;
+  const ol=[...document.querySelectorAll('.opts label')],on=Math.min(ol.length,Math.max(1,Math.floor((iw+22)/252))),ow=(iw-(on-1)*22)/on;
+  ol.forEach((l,i)=>{const c=l.querySelector('select,input'),ox=ix+Math.round((i%on)*(ow+22)),w=Math.round(ow),rg=c.type=='range',off=rg?1:0;
+    T(l.firstChild.textContent,ox,oy+off,20,21,mut,{gl:GL,max:w});
+    x.save();if(c.disabled)x.globalAlpha=.45;
+    if(rg){const lo=+c.min,hiV=+c.max,th=ox+(w-12)*(c.value-lo)/(hiV-lo);
+      x.fillStyle=dim;for(let d=0;d<w;d+=10)x.fillRect(ox+d,oy+37,Math.min(6,w-d),2);
+      x.shadowColor=fg;x.shadowBlur=8*S;x.fillStyle=fg;x.fillRect(Math.round(th),oy+28,12,20)}
+    else{field(ox,oy+23,w,27);T(c.selectedOptions[0].textContent,ox+7,oy+24,22,25,hi,{max:w-34});arrow(ox+w-20,oy+36.5)}
+    x.restore()});
+  const CH=Math.round(oy+50+15-y);
+  box(rx,y,IW,CH,dim,ft(22,ck)+16);T('- ',rx+23,y,22,26.4,dim,{gl:GL});T(ck.slice(2),rx+23+ft(22,'- '),y,22,26.4,hi,{gl:GL});
+  // The one thing in the image that is not on the page: where it came from, at the bottom right under the frame
+  const FY=y+CH+8;T('virtual dyno @ dyno.turboloser.co',rx+IW,FY,22,24,mut,{al:'right',gl:GL,max:IW/2});
+  return FY+24+P}
+
+async function snap(){
+  const ro=$('#ro'),note=t=>{ro.textContent=t;setTimeout(()=>{if(ro.textContent==t)ro.textContent=HINT},3500)};
+  if(!cur)return;
+  try{
+    await document.fonts.ready;
+    const S=2,W=1156,h=Math.ceil(sheet(document.createElement('canvas').getContext('2d'),S,W)),c=document.createElement('canvas');
+    c.width=W*S;c.height=h*S;sheet(c.getContext('2d'),S,W);
+    // JPEG at 0.9 is about 400 KB where PNG was about 1 MB; the canvas is opaque (sheet() fills it), so no transparency is lost.
+    // The file is named after the upload it came from (the log, or the GPS file when there is no log), minus its extension.
+    const stem=(D&&!D.gpsOnly&&logName||GPS&&gpsName||'').replace(/\.[^.]*$/,''),
+      name=(stem?stem+'_':'')+'VirtualDyno.jpg',blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+    if(!blob)throw new Error('no image');
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),6e4);note('Saved '+name);count('print',1)}
+  catch{note('Could not make the image')}}
+$('#print').onclick=snap;
+/* The banner is sized for VT323 (0.4em per character). If the font did not load, a wider fallback would overflow it,
+   so show a plain heading instead; re-check once the font settles or the 3 s block period ends. */
+function noFont(){const t=document.createElement('span');t.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:100px var(--mono)';t.textContent='0'.repeat(20);document.body.appendChild(t);const adv=t.getBoundingClientRect().width/2000;t.remove();document.documentElement.classList.toggle('nofont',adv>.45)}
+if(document.fonts){const ok=()=>{noFont();draw()};document.fonts.load('20px VT323','0').then(ok,ok);document.fonts.ready.then(()=>draw());setTimeout(noFont,3500)}
+
+const getText=url=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),10000);
+  return fetch(url,{signal:ac.signal}).then(r=>{if(!r.ok)throw Error('Open-Meteo answered with an error ('+r.status+').');return r.text()}).finally(()=>clearTimeout(to))};
+const wxErr=er=>er.name==='AbortError'?'Open-Meteo took too long to answer.':er instanceof TypeError?'Could not reach Open-Meteo from this page.':er.message;
+const wxLive=id=>id===wxReq;
+function wxVis(){const has=!!D;$('#wx').hidden=!has;$('#wxgps').hidden=!gi;$('#wxman').hidden=!gi;$('#wxpl').hidden=!has||!!gi}
+// Fill a message line from strings and [string] parts; the [string] parts (the weather that was applied) get the accent color.
+function say(M,...parts){M.textContent='';parts.forEach(x=>{if(typeof x=='string')M.append(x);else{const e=document.createElement('span');e.className='ap';e.textContent=x[0];M.append(e)}})}
+// Sea-level pressure (hPa) reduced to the pull's altitude zm (m) with that hour's temperature (F, or a standard day's): Pa
+const station=(pm,zm,tF)=>{const Tk=(tF!=null?(tF-32)*5/9:15-.0065*zm)+273.15;return pm*100*Math.exp(-9.80665*zm/(287.058*(Tk+.0065*zm/2)))};
+// The weather the Dyno Logger app fetched at the run (D.wx, from its Weather columns). It is used in place of a lookup: it is for the
+// moment and place of the run. Like the automatic lookup it leaves typed fields alone; wind needs the car's heading (a GPS track), and
+// sea-level pressure needs the altitude (GPS) and is only used when the log has no pressure of its own. Returns false with no D.wx.
+function logWx(){const w=D&&D.wx,M=$('#wxmsg');if(!w)return false;
+  const own=id=>srcOf(id)=='typed',got=[],kept=[];let pt=[];atm.wp=0;
+  if(w.rh!=null){if(own('humid'))kept.push('humidity');else{$('#humid').value=Math.round(w.rh);src('humid','weather');got.push(`${Math.round(w.rh)}% humidity`)}}
+  if(w.tF!=null&&D.amb==null){if(own('temp'))kept.push('air temperature');else{$('#temp').value=Math.round(w.tF*10)/10;src('temp','weather');got.push(`${Math.round(w.tF)} °F`)}}
+  const wd=w.ws!=null?`${w.ws.toFixed(1)} MPH from ${Math.round(w.wd)}°`:'';
+  if(w.ws!=null&&gi){if(own('wind')||own('wdir'))kept.push('wind');else{$('#wind').value=w.ws.toFixed(1);$('#wdir').value=Math.round(w.wd);src('wind','weather');src('wdir','weather');got.push('wind '+wd)}}
+  if(w.msl!=null&&gi&&gi.alt!=null){const zm=gi.alt*.3048;if(zm>-500&&zm<6000)atm.wp=station(w.msl,zm,w.tF)}
+  syncDA();
+  if(atm.wp>0&&!(atm.baro>0)&&daAuto)pt=[' ',[`Density altitude set to ${$('#da').value} ft`],` from its sea-level pressure (${Math.round(w.msl)} hPa) at ${Math.round(gi.alt)} ft.`];
+  M.className='msg';
+  say(M,'From the weather the logger app saved with this run: ',[got.length?got.join(', '):'nothing new'],'.',
+    w.ws!=null&&!gi?` Wind was ${wd} but needs the car's heading, so load the GPS track too.`:w.ws!=null?' This is 10 m wind, so wind at the road is often lower.':'',...pt,
+    kept.length?` The ${kept.join(' and ')} you typed ${kept.length>1?'were':'was'} kept.`:'',' Fetch weather again looks it up from Open-Meteo instead.');
+  analyze(false);return true}
+function applyWx(text,T,zone,useWind,auto){const M=$('#wxmsg'),own=id=>auto&&srcOf(id)=='typed',kept=[];   // auto: a fetch nobody tapped for leaves typed fields alone
+  try{let j;try{j=JSON.parse(text)}catch{throw Error('That does not look like weather data.')}
+    const h=j&&j.hourly;
+    if(!h||!h.time||!h.wind_speed_10m||!h.relative_humidity_2m||!h.wind_direction_10m)throw Error('That does not look like weather data from Open-Meteo.');
+    const ts=h.time.map(x=>Date.parse(x+'Z')),i=ts.findIndex((x,k)=>x<=T&&(k+1<ts.length?ts[k+1]>T:T-x<36e5));
+    if(i<0)throw Error('The weather data does not cover the time of this pull.');
+    const k=Math.min(i+1,ts.length-1),w=ts[k]>ts[i]?(T-ts[i])/(ts[k]-ts[i]):0;
+    if([i,...(w>0?[k]:[])].some(n=>[h.wind_direction_10m[n],h.wind_speed_10m[n],h.relative_humidity_2m[n]].some(x=>typeof x!=='number'||!isFinite(x))))throw Error('The weather data has missing values for that hour.');
+    const vec=n=>{const a=h.wind_direction_10m[n]*R2,s=h.wind_speed_10m[n];return[-s*Math.sin(a),-s*Math.cos(a)]},a=vec(i),b=vec(k);
+    const u=a[0]*(1-w)+b[0]*w,vv=a[1]*(1-w)+b[1]*w,rh=h.relative_humidity_2m[i]*(1-w)+h.relative_humidity_2m[k]*w;
+    const sp=Math.hypot(u,vv),dr=(Math.atan2(-u,-vv)/R2+360)%360,wd=`${sp.toFixed(1)} MPH from ${Math.round(dr)}°`;
+    // Optional extras. Air temperature fills the field only when the log has none (a log's own sensor is kept, with a note if
+    // the two disagree). Sea-level pressure is reduced to the altitude of the pull for density altitude, but only used when
+    // the log has no pressure of its own.
+    const num=(a,n)=>Array.isArray(a)&&typeof a[n]==='number'&&isFinite(a[n])?a[n]:null,
+      mix=a=>{const x=num(a,i),y=w>0?num(a,k):x;return x==null||y==null?null:x*(1-w)+y*w},
+      tF=mix(h.temperature_2m),pm=mix(h.pressure_msl),
+      zm=gi&&gi.alt!=null?gi.alt*.3048:typeof j.elevation==='number'&&isFinite(j.elevation)?j.elevation:null;
+    let tt='',tn='',pt=[];atm.wp=0;
+    if(tF!=null&&tF>-40&&tF<150){
+      if(D.amb==null){if(own('temp'))kept.push('air temperature');else{$('#temp').value=Math.round(tF*10)/10;src('temp','weather');tt=`, ${Math.round(tF)} °F`}}
+      else if(Math.abs(tF-D.amb)>=5)tn=` Open-Meteo has ${Math.round(tF)} °F for that hour. The log's ambient sensor read ${Math.round(D.amb)} °F, and that was kept.`}
+    if(pm!=null&&pm>870&&pm<1090&&zm!=null&&zm>-500&&zm<6000)atm.wp=station(pm,zm,tF);
+    if(own('humid'))kept.push('humidity');else{$('#humid').value=Math.round(rh);src('humid','weather')}syncDA();
+    if(atm.wp>0&&!(atm.baro>0)&&daAuto)pt=[' ',[`Density altitude set to ${$('#da').value} ft`],` from that hour's sea-level pressure (${Math.round(pm)} hPa) at ${Math.round(zm*3.28084)} ft.`];
+    if(useWind&&(own('wind')||own('wdir')))kept.push('wind');else if(useWind){$('#wind').value=sp.toFixed(1);$('#wdir').value=Math.round(dr);src('wind','weather');src('wdir','weather')}
+    M.className='msg';
+    say(M,`Filled for ${new Date(T).toISOString().slice(11,16)} ${zone}: `,[`${Math.round(rh)}% humidity${tt}${useWind?`, wind ${wd}`:''}`],
+      useWind?'. This is 10 m wind, so wind at the road is often lower.':`. Wind was ${wd} at that hour but was not applied, because the car's heading is unknown. Enter it under Car & Conditions, then fetch again.`,...pt,tn,
+      kept.length?` The ${kept.join(' and ').replace(/ and (?=.* and )/,', ')} you typed ${kept.length>1?'were':'was'} kept. Press Fetch weather again to replace ${kept.length>1?'them':'it'}.`:'');
+    analyze(false);return true}
+  catch(er){M.className='msg err';M.textContent=er.message;return false}}
+$('#wxin').oninput=e=>{if(e.target.value.trim()&&gi)applyWx(e.target.value,gi.T*1e3,'UTC',true)};
+// Weather for the matched pull. fromGPS() calls it as soon as a GPS track with times is matched to a pull, so it needs no tap;
+// the Fetch weather again button runs it once more (retry:true skips the cache). An answer is kept per URL (same place, same days), so
+// switching between pulls of one drive or editing a field does not ask Open-Meteo again.
+const wxCache={};
+function getWx(retry){
+  if(!gi||!wxUrl)return;
+  const id=++wxReq,T=gi.T*1e3,B=$('#wxget'),M=$('#wxmsg'),url=wxUrl;
+  if(!retry&&wxCache[url]){if(!applyWx(wxCache[url],T,'UTC',true,true))$('#wxman').open=true;return}
+  B.disabled=true;M.className='msg';M.textContent='Fetching weather from Open-Meteo...';
+  getText(url).then(tx=>{if(!wxLive(id))return;if(applyWx(tx,T,'UTC',true,!retry))wxCache[url]=tx;else $('#wxman').open=true})
+   .catch(er=>{if(!wxLive(id))return;M.className='msg err';M.textContent=wxErr(er)+' You can enter it by hand below.';$('#wxman').open=true})
+   .finally(()=>{B.disabled=false})}
+$('#wxget').onclick=()=>getWx(true);
+const LL=/^\s*(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
+$('#wxpget').onclick=async()=>{
+  const B=$('#wxpget'),M=$('#wxmsg'),q=$('#wxplace').value.trim(),dv=$('#wxdate').value,tv=$('#wxtime').value,bad=t=>{M.className='msg err';M.textContent=t},T=Date.parse(dv+'T'+tv+':00Z');
+  if(!q)return bad('Enter a place: a city, a ZIP code, or latitude and longitude.');
+  if(!dv||!tv||!isFinite(T))return bad('Enter the date and the local time of the pull.');
+  if(T>Date.now()+15*864e5)return bad('That date is too far ahead for a forecast.');
+  const id=++wxReq;B.disabled=true;M.className='msg';M.textContent='Fetching weather from Open-Meteo...';
+  try{
+    let lat,lon,name;const c=LL.exec(q);
+    if(c){lat=+c[1];lon=+c[2]}
+    else{M.textContent='Looking up the place...';
+      let g;try{g=JSON.parse(await getText('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=1&language=en&format=json'))}catch(er){if(er instanceof SyntaxError)throw Error('Open-Meteo sent an unexpected answer.');throw er}
+      if(!wxLive(id))return;
+      const r=g&&g.results&&g.results[0];
+      if(!r)throw Error('No place matching "'+q+'" was found. Try a larger nearby city, a ZIP code, or latitude and longitude.');
+      lat=r.latitude;lon=r.longitude;name=[r.name,r.admin1,r.country].filter(Boolean).join(', ')}
+    if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))throw Error('Latitude must be between -90 and 90, and longitude between -180 and 180.');
+    name=name||lat.toFixed(2)+', '+lon.toFixed(2);
+    const day=x=>new Date(x).toISOString().slice(0,10),recent=Date.now()-T<60*864e5;
+    M.textContent='Fetching weather for '+name+'...';
+    const tx=await getText(`https://${recent?'api.open-meteo.com/v1/forecast':'archive-api.open-meteo.com/v1/archive'}?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&start_date=${day(T)}&end_date=${day(T+864e5)}&hourly=relative_humidity_2m,wind_speed_10m,wind_direction_10m,temperature_2m,pressure_msl&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto`);
+    if(wxLive(id))applyWx(tx,T,'local time at '+name,headSet)}
+  catch(er){if(wxLive(id))bad(wxErr(er))}
+  finally{B.disabled=false}};
+$('#wxgeo').onclick=()=>{const M=$('#wxmsg'),bad=t=>{M.className='msg err';M.textContent=t};
+  if(!navigator.geolocation)return bad('This browser cannot share your location. Type a place instead.');
+  M.className='msg';M.textContent='Waiting for your browser to share your location...';
+  navigator.geolocation.getCurrentPosition(p=>{$('#wxplace').value=p.coords.latitude.toFixed(2)+', '+p.coords.longitude.toFixed(2);M.className='msg';M.textContent='Location filled in, rounded to about 1 km. Pick the date and time of the pull, then fetch.'},
+    e=>bad(e.code===1?'Location access was blocked. Type a place instead.':'Could not get your location. Type a place instead.'),{timeout:10000,maximumAge:6e5})};
+['#wxplace','#wxdate','#wxtime'].forEach(q=>$(q).onkeydown=e=>{if(e.key==='Enter')$('#wxpget').click()});
+$('#wxdate').min='1940-01-01';$('#wxdate').max=new Date(Date.now()+15*864e5).toISOString().slice(0,10);
+const fi=$('#file'),dz=$('#drop');
+const read=f=>f&&f.text().then(tx=>{load(tx,f.name);if(D)count('log-loaded',1)});
+/* Dyno Logger app (iPhone): the app shows a bundled copy of this page in its Dyno tab and hands it a run with
+   dynoRun({csv, csvName, gpx, gpxName}), the same as loading the log and then the GPS file here. toApp() sends the
+   shown pull's peaks back through the app's "dyno" message handler; a browser has none, so nothing is sent there. */
+window.dynoRun=o=>{if(!o)return false;if(o.csv)load(o.csv,o.csvName||'run.csv');carFields(o.car);
+  if(o.gpx)readGPS(new File([o.gpx],o.gpxName||'run.gpx',{type:'application/gpx+xml'}));return true};
+// The app's car preset fills only fields nothing better filled (no tag, or an earlier car): the log, the GPS, the weather,
+// a coast-down and typing all win over it. Tagged `car`; a new log clears the tag like the others.
+function carFields(c){if(!c||typeof c!='object')return;let n=0;
+  for(const[id]of FIELDS){const x=+c[id];if(!(id in c)||!isFinite(x)||!fieldLabel(id))continue;const k=srcOf(id);if(k&&k!='car')continue;
+    $('#'+id).value=x;src(id,'car');n++}
+  if(n&&D)analyze(false)}
+function toApp(m){try{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dyno;if(h)h.postMessage(m)}catch{/* not in the app */}}
+/* Shared charts (logger 1.2: share a dyno chart as a link, with no account and no server). shareLink() packs the shown
+   curve, its name and the conditions line into the link itself, after the #, deflated and base64url; the # part never
+   reaches a server. Opening such a link draws that chart (showShared) instead of the empty dyno. No GPS goes in it. */
+const SITE='https://dyno.turboloser.co/';
+const b64u={enc:u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))};
+async function zip(x,undo){const st=new Blob([x]).stream().pipeThrough(undo?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw')),r=new Response(st);
+  return undo?r.text():new Uint8Array(await r.arrayBuffer())}
+const r1=x=>isFinite(x)?Math.round(x*10)/10:null;
+async function shareLink(name){if(!cur||cur.length<2)return null;
+  const o={v:1,n:String(name||(D&&!D.gpsOnly&&logName)||gpsName||'').replace(/\.[^.]*$/,'').slice(0,80),u:AX.u,k:$('#cond').textContent.slice(0,240),
+    c:cur.map(q=>[Math.round(q.r*10)/10,r1(q.hp),r1(q.tq),r1(q.hw),r1(q.bp),Math.round((q.tm-cur[0].tm)*100)/100])};
+  return SITE+'#c='+b64u.enc(await zip(JSON.stringify(o)))}
+window.dynoShareLink=shareLink;
+// The shown curve for the app's share card: x (RPM or MPH), crank HP, torque, wheel HP.
+window.dynoCurve=()=>cur&&cur.length>1?{u:AX.u,c:cur.map(q=>[q.r,r1(q.hp),r1(q.tq),r1(q.hw)])}:null;
+async function showShared(){const m=/^#c=([\w-]+)$/.exec(location.hash);if(!m)return;const M=$('#msg');
+  try{const o=JSON.parse(await zip(b64u.dec(m[1]),true));if(o.v!==1||!Array.isArray(o.c)||o.c.length<2)throw new Error('bad');
+    AX=o.u=='MPH'?{u:'MPH',bin:2,tick:10,span:15}:{u:'RPM',bin:100,tick:500,span:1000};
+    const n=v=>v==null?NaN:+v;cur=o.c.map(a=>({r:+a[0],hp:n(a[1]),tq:n(a[2]),hw:n(a[3]),bp:n(a[4]),tm:+a[5]||0}));
+    if(cur.some(q=>!isFinite(q.r)||!isFinite(q.hp)||!isFinite(q.hw)))throw new Error('bad');
+    D=null;pulls=[];shown={};logName=gpsName='';
+    const pk=f=>cur.reduce((b,q)=>q[f]>b[f]||!isFinite(b[f])?q:b),h=pk('hp'),t=pk('tq'),w=pk('hw'),b=pk('bp'),hasT=isFinite(t.tq),hasB=isFinite(b.bp);
+    const at=q=>AX.u=='MPH'?Math.round(q.r)+' MPH':(Math.round(q.r/10)*10).toLocaleString()+' RPM';
+    roll('s1',h.hp);roll('s2',hasT?t.tq:NaN);roll('s3',w.hw);roll('s4',hasB?b.bp:NaN,1,'N/A');
+    $('#s1 em').textContent=`at ${at(h)}`;$('#s2 em').textContent=hasT?`at ${at(t)}`:'';$('#s3 em').textContent=`at ${at(w)}`;$('#s4 em').textContent=hasB?`at ${at(b)}`:'';
+    M.className='msg';M.textContent=`Shared chart${o.n?': '+o.n:''}. Load your own log or GPS file to run the dyno yourself.`;
+    $('#cond').textContent=String(o.k||'');$('#print').disabled=true;$('#ro').textContent=HINT;replay()}
+  catch{M.className='msg err';M.textContent='This shared chart link is incomplete or damaged. Ask for the link again.'}}
+fi.onchange=()=>{const f=fi.files[0];fi.value='';read(f)};
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');read(e.dataTransfer.files[0])};
+$('#demo').onclick=()=>{demo();count('demo',1)};$('#pull').onchange=e=>{sel=+e.target.value;fresh=true;GPS?fromGPS():render()};
+document.querySelectorAll('#fields input,#smooth,#corr,#spd').forEach(el=>el.addEventListener('input',()=>{if(el.id=='head')headSet=true;if(el.id=='da')daAuto=false;else if(el.id=='temp'||el.id=='humid')syncDA();if(el.id=='crr')crrAuto=false;src(el.id,'typed');analyze(false)}));
+addEventListener('resize',draw);
+const RB=(()=>{
+  const cv=document.getElementById('car');
+  const ctx=cv.getContext('2d'),CW=cv.width,X0=26,Y0=2,STEP=1000/12,Q=2*Math.PI/5,TURN=31*Math.PI/180,
+  ROWS=[
+'....................................................................',
+'....................................................................',
+'....................................................................',
+'....................................................................',
+'......DDDDDD...HHHHHHHHHHHHHH.......................................',
+'.....D..HHHHHBBBBBBBBBBBBBBBBBBHHHH.................................',
+'.......HBBBBBBBBGGGGGGGGGGGGDDDGGGGGH...............................',
+'......HBBBBBBBBGGGDDDDDDGGGGDDDGGDDDDDH.............................',
+'......HBBBBBBBBGGGGGGGGGGGGGDDDGGGGGGGGGH...........................',
+'.....HBBBBBBBBGGGGGGGGGGGGGGDDDGGGGGGGGGGGG.........................',
+'....HBBBBBBBBBGGGGGGGGGGGGGGDDDGGGGGGGGGGGGGG.......................',
+'...HBBBBBBBBBGGGGGGGGGGGGGGGDDDGGGGGGGGGGGGGGGSSS...................',
+'..BBBBBBBDDDDDODDDDDDDDDDDDDDODDDDDDDDDDDDDDDDDDD...................',
+'..HHBBBBBBBBBBOBBBBBBBBBBBBBBOBBBBBBBBBBBBBBBBOBBHH.................',
+'.HHHBHHHHHHHHHOBBBBBBBBBBBBBBOBBBBBBBBBBBBBBBBOBBBBHHHHH............',
+'.HHHBBBBBDDDDDOHHHHHHHHHHHHHHOHHHBBBBBBBBBBBBBOBBBBDDDDDHHHHHHH.....',
+'.BSSSSSSDOOOOOOODSSSSSSSBBBBBOBBBHHHHHHHHHHHHHOHHHHOOOOOOODBSHHHHHH.',
+'.BSSSSSDOOOOOOOOODSSSSSSSSSSSOSSSSSSSSSSSSSSSSBBBDOOOOOOOOOHHHHHHHH.',
+'.BSSSSDOOOOOOOOOOODSSSSSSSSSSOSSSSSSSSSSSSSSSSSSDOOOOOOOOOOODDDSSSS.',
+'.SSSSDOOOOOOOOOOOOODSSSSSSSSSOSSSSSSSSSSSSSSSSSDOOOOOOOOOOOOODSHHHHH',
+'.DDDDDOOOOOOOOOOOOODSSSSSSSSSOSSSSSSSSSSSSSSSSSDOOOOOOOOOOOOODSOOOOO',
+'.DDDDDOOOOOOOOOOOOODSSSSSSSSSOSSSSSSSSSSSSSSSSSDOOOOOOOOOOOOODODODOD',
+'.DDDDDOOOOOOOOOOOOOSSSSSSSSSSOSSSSSSSSSSSSSSSSSSOOOOOOOOOOOOOODODODO',
+'HHDDDDOOOOOOOOOOOOODDDDDDDDDDDDDDDDDDDDDDDDDDDDDOOOOOOOOOOOOODODODOD',
+'OODDDDOOOOOOOOOOOOODDDDDDDDDDDDDDDDDDDDDDDDDDDDDOOOOOOOOOOOOOODODODO',
+'..DDDDOOOOOOOOOOOOODDDDDDDDDDDDDDDDDDDDDDDDDDDDDOOOOOOOOOOOOODDDDDD.',
+'.......OOOOOOOOOOO...............................OOOOOOOOOOO........',
+'........OOOOOOOOO.................................OOOOOOOOO.........'
+  ],reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let pal={},ang=0,off=0,f=0,bob=0,puffs=[],burst=0,next=20,raf=0,last=0,acc=0,vis=true;
+  function px(x,y,t){ctx.fillStyle=pal[t];ctx.fillRect(x,y,1,1)}
+  function wheel(cx,cy){
+    for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+      const r=Math.hypot(dx,dy);if(r>5.6)continue;let t;
+      if(r>4.5)t='D';else if(r>3.7)t='S';else if(r<=1.2)t='B';
+      else{const u=(((Math.atan2(dy,dx)-ang)%Q)+Q)%Q,d=Math.min(u,Q-u);t=r*Math.sin(d)<0.95?'H':'G';
+        if(t==='G'&&r>2&&r<3.8){const a=Math.atan2(dy,dx)*57.2958;if(a>-75&&a<-25)t='B'}}
+      px(cx+dx,cy+dy,t)}}
+  function paint(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(let x=0;x<CW;x++){const fade=x<10||x>CW-11?x%2===0:true;
+      if(fade)px(x,Y0+28,'G');if(fade&&Math.floor((x+off)/6)%2===0)px(x,Y0+30,'D')}
+    for(const p of puffs){const r=1+Math.floor(p.a/3),t=p.a<3?'S':p.a<6?'D':'G';
+      for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+        if(dx*dx+dy*dy>r*r+1)continue;const x=Math.round(p.x+dx),y=Math.round(p.y+dy);
+        if(p.a>=4&&(x+y)%2)continue;px(x,y,t)}}
+    for(let y=0;y<ROWS.length;y++){const row=ROWS[y];for(let x=0;x<row.length;x++){const t=row[x];if(t!=='.')px(X0+x,Y0+y+bob,t)}}
+    wheel(X0+12,Y0+22);wheel(X0+54,Y0+22)}
+  function step(){
+    f++;ang=(ang+TURN)%(2*Math.PI);off=(off+3)%12;bob=(f>>1)&1?-1:0;
+    if(f>=next&&!burst)burst=3;
+    if(burst>0&&f%2===0){puffs.push({x:X0-1,y:Y0+23,a:0});if(--burst===0)next=f+60+Math.floor(Math.random()*50)}
+    for(const p of puffs){p.a++;p.x-=2;p.y-=0.4}
+    puffs=puffs.filter(p=>p.a<10)}
+  function tick(t){
+    raf=requestAnimationFrame(tick);
+    if(!last){last=t;return}
+    acc+=t-last;last=t;if(acc>STEP*4)acc=STEP;
+    let n=0;while(acc>=STEP){acc-=STEP;step();n=1}
+    if(n)paint()}
+  function start(){if(raf||reduce.matches||document.hidden||!vis)return;last=0;acc=0;raf=requestAnimationFrame(tick)}
+  function stop(){cancelAnimationFrame(raf);raf=0}
+  function theme(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();
+    pal={H:g('--hi'),B:g('--fg'),S:g('--mut'),D:g('--dim'),G:g('--faint'),O:g('--bg')};paint()}
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  if(reduce.addEventListener)reduce.addEventListener('change',()=>reduce.matches?(stop(),paint()):start());
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{vis=es[es.length-1].isIntersecting;vis?start():stop()}).observe(cv);
+  cv.parentNode.addEventListener('click',()=>{if(!burst&&!reduce.matches)burst=3});
+  theme();start();
+  return{theme}})();
+function setPhos(p,save){document.documentElement.dataset.phosphor=p;
+  document.querySelectorAll('#phos button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
+  if(save){try{localStorage.setItem('dyno-phosphor',p)}catch{/* storage unavailable */}}
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--desk').trim();   // the phone's address/status bar follows the theme
+  draw();RB.theme()}
+document.querySelectorAll('#phos button').forEach(b=>b.onclick=()=>setPhos(b.dataset.p,true));
+const P0=document.documentElement.dataset.phosphor;setPhos(['green','color'].includes(P0)?P0:'green',false);
+for(const [b,p] of [['condtg','condbody'],['howtg','howbody']])$('#'+b).onclick=function(){const o=this.getAttribute('aria-expanded')==='true';this.setAttribute('aria-expanded',String(!o));$('#'+p).hidden=o;this.closest('fieldset').classList.toggle('shut',o)};
+{const d=document.documentElement;if(d.classList.contains('bt')){const end=()=>{d.classList.remove('bt');removeEventListener('pointerdown',end);removeEventListener('keydown',end)};addEventListener('pointerdown',end);addEventListener('keydown',end);setTimeout(end,2300)}}
+render();showShared();addEventListener("hashchange",showShared);
+count(location.pathname);
+// Installable and usable with no signal: sw.js keeps a copy of the page. Service workers need http(s), so a file:// copy skips this.
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>

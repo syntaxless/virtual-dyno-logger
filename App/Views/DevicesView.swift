@@ -24,7 +24,7 @@ struct DevicesView: View {
     private var bluetoothOn: Bool { Demo.isOn || ble.state == .poweredOn }
 
     var body: some View {
-        TerminalScreen(path: "logger/devices", command: "scan --ble", status: ble.scanning || Demo.isOn ? "scanning" : nil) {
+        TerminalScreen(path: "logger/devices", status: ble.scanning || Demo.isOn ? "scanning" : nil) {
             if !bluetoothOn {
                 PromptLine(text: ble.state == .unauthorized
                            ? "Dyno Logger isn't allowed to use Bluetooth. Turn it on in Settings > Dyno Logger."
