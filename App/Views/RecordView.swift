@@ -12,7 +12,7 @@ struct RecordView: View {
     @FocusState private var editingVehicle: Bool
 
     var body: some View {
-        TerminalScreen(path: "logger", command: "./dyno-logger",
+        TerminalScreen(path: "logger",
                        status: recorder.isRecording ? "● REC" : "idle",
                        statusColor: recorder.isRecording ? Color(hex: 0x8A1A10) : Phosphor.ink) {
             Panel(title: "Vehicle") {

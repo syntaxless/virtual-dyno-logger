@@ -87,11 +87,10 @@ enum Appearance {
 
 // MARK: - Building blocks
 
-/// One screen: the page's terminal window. A green title bar ("trbo@losr: ~/logger"), the prompt line, then the content,
-/// over the dark screen with the page's halo and scanlines.
+/// One screen: the page's terminal window. A green title bar ("trbo@losr: ~/logger") and the content under it, over the
+/// dark screen with the page's halo and scanlines. No prompt line: it repeated the title bar.
 struct TerminalScreen<Content: View>: View {
     let path: String
-    let command: String
     var status: String?
     var statusColor: Color = Phosphor.ink
     @ViewBuilder var content: Content
@@ -99,7 +98,7 @@ struct TerminalScreen<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("trbo@losr: ~/\(path)")
+                Text("trbo@losr: ~/\(path)").lineLimit(1).truncationMode(.middle)
                 Spacer()
                 if let status { Text(status).foregroundStyle(statusColor) }
             }
@@ -112,8 +111,6 @@ struct TerminalScreen<Content: View>: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    (Text("trbo@losr:~$ ").foregroundColor(Phosphor.mut) + Text(command).foregroundColor(Phosphor.hi))
-                        .font(.vtBody)
                     content
                 }
                 .padding(16)

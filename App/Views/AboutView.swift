@@ -15,7 +15,7 @@ struct AboutView: View {
 
     var body: some View {
         NavigationStack {
-            TerminalScreen(path: "logger/about", command: "cat README", status: "v" + version) {
+            TerminalScreen(path: "logger/about", status: "v" + version) {
                 Panel(title: "Virtual Dyno Logger") {
                     Text("Records a run from an OBD-II adapter, a GPS and a GoPro at the same time, and saves the two files "
                          + "the Virtual Dyno reads: a Cobb Accessport-style log and a GPX track.")
