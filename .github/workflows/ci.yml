@@ -26,7 +26,15 @@ jobs:
     container: swift:6.0
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: syntaxless/dragon-drive
+          path: dragon-drive
+          sparse-checkout: contract
       - name: Core tests
+        # ContractTests reads Dragon Drive's ecosystem contract (garage sample) from here.
+        env:
+          CONTRACT_DIR: ${{ github.workspace }}/dragon-drive/contract
         run: swift test --package-path Core
   dyno-format:
     runs-on: ubuntu-latest
@@ -39,6 +47,13 @@ jobs:
           fetch-depth: 0
       - name: Bundled dyno and colors match the dyno
         run: python tools/check_drift.py virtual-dyno
+      - uses: actions/checkout@v5
+        with:
+          repository: syntaxless/dragon-drive
+          path: dragon-drive
+          sparse-checkout: contract
+      - name: Garage sync matches the ecosystem contract
+        run: python tools/check_contract.py dragon-drive
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - name: App output loads in the Virtual Dyno
         run: python tools/check_dyno.py virtual-dyno

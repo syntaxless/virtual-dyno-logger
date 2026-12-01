@@ -148,6 +148,10 @@ swift test --package-path Core
 `Core/` is a Swift package with everything that does not need an iPhone (file writers, ELM327, NMEA and RaceBox
 decoders, GoPro commands) and its tests. `App/` is the SwiftUI app.
 
+`python tools/check_contract.py <path to dragon-drive>` checks the garage sync's fields and units against Dragon Drive's
+ecosystem contract (`contract/` in that repo, which also describes the account and the dyno-run format), and the Core test
+`ContractTests` round-trips its sample garage; CI runs both.
+
 `python tools/check_dyno.py <path to virtual-dyno>` simulates a session, writes it in the app's format and loads it
 into the dyno page in headless Chromium (needs `pip install playwright`). CI runs it and the Core tests on Linux
 for every push and pull request. The unsigned simulator build runs on macOS for the same events. The App Store screenshots
