@@ -1,7 +1,7 @@
 import Foundation
 
 /// One GPS fix, from the phone, a RaceBox or an NMEA receiver.
-public struct TrackPoint: Equatable, Sendable {
+public struct TrackPoint: Codable, Equatable, Sendable {
     public var time: Date
     public var latitude: Double
     public var longitude: Double

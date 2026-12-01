@@ -1,6 +1,7 @@
 import AppIntents
 import CoreLocation
 import Foundation
+import TurboloserKit
 import UIKit
 
 // Siri and Shortcuts: "Start dyno" and "End dyno". "Dyno" is the app's Siri short name (INAlternativeAppNames in
@@ -51,14 +52,16 @@ struct StartRunIntent: AppIntent, ForegroundContinuableIntent {
         let app = AppServices.shared
         if app.recorder.isRecording { return .result(dialog: "You're already recording a run. Say \"End dyno\" when you're done.") }
         let found = await Hands.waitForDevices(seconds: 8)
-        let location = CLLocationManager().authorizationStatus
-        if !found.gps && location != .authorizedAlways && UIApplication.shared.applicationState != .active {
-            if location == .denied || location == .restricted {
-                if !found.obd { return .result(dialog: "Location is off for Dyno Logger and no Bluetooth GPS or OBD-II adapter is connected. Turn Location on in Settings, then try again.") }
-            } else {
-                throw needsToContinueInForegroundError("I need to open Dyno Logger to start, because its location is set to While Using. Set it to Always on the Profile tab and I can start runs with the phone locked.") {
-                    StartRunIntent.go()
-                }
+        // The start rule shared with Dragon Drive (TurboloserKit): a Bluetooth GPS needs no location permission; the
+        // iPhone's GPS starts on screen with any permission, and with the phone locked only with Always.
+        switch app.phoneGPS.startCheck(needsPhoneGPS: !found.gps) {
+        case .ok:
+            break
+        case .denied:
+            if !found.obd { return .result(dialog: "Location is off for Dyno Logger and no Bluetooth GPS or OBD-II adapter is connected. Turn Location on in Settings, then try again.") }
+        case .needsForeground:
+            throw needsToContinueInForegroundError("I need to open Dyno Logger to start, because its location is set to While Using. Set it to Always on the Profile tab and I can start runs with the phone locked.") {
+                StartRunIntent.go()
             }
         }
         StartRunIntent.go()
