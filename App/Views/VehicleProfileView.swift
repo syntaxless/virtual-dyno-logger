@@ -17,13 +17,12 @@ struct VehicleProfileView: View {
     @State private var loss = ""
     @State private var throttle = ""
     @State private var rpmpm = ""
-    @State private var tire = ""
     @State private var photo: UIImage?
     @State private var photoChanged = false
     @State private var picked: PhotosPickerItem?
     @FocusState private var focus: Field?
 
-    private enum Field { case curb, load, tank, cd, area, crr, loss, throttle, rpmpm, tire }
+    private enum Field { case curb, load, tank, cd, area, crr, loss, throttle, rpmpm }
 
     var body: some View {
         TerminalScreen(path: "logger/garage", command: "edit \(vehicle.isEmpty ? "car" : vehicle)") {
@@ -67,8 +66,7 @@ struct VehicleProfileView: View {
                 field("Drivetrain loss (%)", $loss, .loss, "e.g. 20")
                 field("Throttle position for a pull (%)", $throttle, .throttle, "e.g. 90")
                 field("RPM per MPH in your pull gear", $rpmpm, .rpmpm, "e.g. 67")
-                text("Wheel and tire size", $tire, .tire, "e.g. 245/40R18")
-                Text("RPM per MPH is only needed for GPS-only runs, with no OBD-II. Tire size is for your reference for now.")
+                Text("RPM per MPH is only needed for GPS-only runs, with no OBD-II.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
             HStack(spacing: 12) {
@@ -99,17 +97,6 @@ struct VehicleProfileView: View {
         }
     }
 
-    private func text(_ title: String, _ text: Binding<String>, _ f: Field, _ prompt: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.vtSmall).foregroundStyle(Phosphor.hi)
-            TextField("", text: text, prompt: Text(prompt).foregroundColor(Phosphor.mut))
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .focused($focus, equals: f)
-                .terminalField(focused: focus == f)
-        }
-    }
-
     private func num(_ s: String) -> Double? {
         let t = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: " ", with: "")
         return t.isEmpty ? nil : Double(t)
@@ -124,15 +111,13 @@ struct VehicleProfileView: View {
         curb = show(p.curbWeightLb); load = show(p.driverCargoLb); tank = show(p.tankGallons)
         cd = show(p.dragCoefficient); area = show(p.frontalAreaM2); crr = show(p.rollingResistance)
         loss = show(p.drivetrainLossPercent); throttle = show(p.throttlePercent); rpmpm = show(p.rpmPerMPH)
-        tire = p.tireSize ?? ""
         photo = CarPhotos.image(for: vehicle)
     }
 
     private func save() {
         VehicleProfiles.save(VehicleProfile(curbWeightLb: num(curb), driverCargoLb: num(load), tankGallons: num(tank),
                                             dragCoefficient: num(cd), frontalAreaM2: num(area), rollingResistance: num(crr),
-                                            drivetrainLossPercent: num(loss), throttlePercent: num(throttle), rpmPerMPH: num(rpmpm),
-                                            tireSize: tire).sanitized(), for: vehicle)
+                                            drivetrainLossPercent: num(loss), throttlePercent: num(throttle), rpmPerMPH: num(rpmpm)).sanitized(), for: vehicle)
         if photoChanged {
             if let photo { CarPhotos.save(photo, for: vehicle) } else { CarPhotos.remove(for: vehicle) }
         }

@@ -35,7 +35,6 @@ enum Garage {
         if let w = p.curbWeightLb { parts.append((w + (p.driverCargoLb ?? 0)).formatted(.number.precision(.fractionLength(0))) + " lb") }
         if let c = p.dragCoefficient { parts.append(String(format: "Cd %.2f", c)) }
         if let a = p.frontalAreaM2 { parts.append(String(format: "%.2f m²", a)) }
-        if let t = p.tireSize { parts.append(t) }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }

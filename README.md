@@ -71,7 +71,7 @@ Other GPX readers skip them.
 ## Recording a pull
 
 Connect the devices you have on the Devices tab (they reconnect on their own after that), add your car in the
-garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Car details** once: a photo, weight, drag, and the rest of the dyno's per-car fields (rolling resistance, drivetrain loss, throttle position for a pull, RPM per MPH for GPS-only runs) plus tire size. The
+garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Car details** once: a photo, weight, drag, and the rest of the dyno's per-car fields (rolling resistance, drivetrain loss, throttle position for a pull, RPM per MPH for GPS-only runs). The
 current car names every run's files and puts its weight and drag in the log; switch cars on the Record screen or in
 the garage. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
 fills and from what; anything missing is typed in the dyno.

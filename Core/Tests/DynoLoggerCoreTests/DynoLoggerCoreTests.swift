@@ -273,10 +273,10 @@ final class VehicleProfileTests: XCTestCase {
     func testSanitizedDropsTypos() {
         let p = VehicleProfile(curbWeightLb: 33000, driverCargoLb: 200, tankGallons: 0, dragCoefficient: 32, frontalAreaM2: 2.2).sanitized()
         XCTAssertEqual(p, VehicleProfile(driverCargoLb: 200, frontalAreaM2: 2.2))
-        let q = VehicleProfile(rollingResistance: 0.2, drivetrainLossPercent: 18, throttlePercent: 5, rpmPerMPH: 70, tireSize: "  ").sanitized()
+        let q = VehicleProfile(rollingResistance: 0.2, drivetrainLossPercent: 18, throttlePercent: 5, rpmPerMPH: 70).sanitized()
         XCTAssertEqual(q, VehicleProfile(drivetrainLossPercent: 18, rpmPerMPH: 70))
         XCTAssertEqual(q.dynoFields, ["loss": 18, "rpmpm": 70])
-        XCTAssertTrue(VehicleProfile(tireSize: "").isEmpty)
+        XCTAssertTrue(VehicleProfile().isEmpty)
         let peaks = SessionSummary.DynoPeaks(pull: 1, pulls: 2, axis: "RPM", hp: 389.6, hpAt: 6800, torque: 360.4, torqueAt: 4100,
                                              wheelHP: 307, boost: nil)
         XCTAssertEqual(peaks.short, "390 HP · 360 LB-FT")
