@@ -44,7 +44,7 @@ struct SessionsView: View {
         guard let m = s.summary else { return "" }
         let secs = Int(m.end.timeIntervalSince(m.start))
         return "\(secs / 60):\(String(format: "%02d", secs % 60)) · \(m.engineRows) OBD rows · \(m.trackPoints) GPS points"
-            + (m.goProRecorded ? " · video" : "")
+            + (m.goProRecorded ? " · video" : "") + (m.dyno.map { " · " + $0.short } ?? "")
     }
 }
 
@@ -121,6 +121,9 @@ struct SessionDetail: View {
                     if let g = m.trackSource { detail("GPS", g) }
                     if let p = m.pedalSource { detail("Pedal from", p == .pedal ? "Accelerator pedal" : "Throttle") }
                     detail("GoPro", m.goProRecorded ? "Recorded" : "Not used")
+                    if let d = current.summary?.dyno {
+                        detail("Dyno", d.short + (d.pulls > 1 ? " (pull \(d.pull) of \(d.pulls))" : ""))
+                    }
                 }
             }
 

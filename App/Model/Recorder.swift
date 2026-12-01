@@ -133,6 +133,10 @@ final class Recorder: ObservableObject {
                 }.value
                 lastSaved = url
                 sessions.reload()
+                // The dyno works the new run out in the background, so its peaks are saved with it for Runs and Siri.
+                if let run = sessions.sessions.first(where: { $0.folder.lastPathComponent == url.lastPathComponent }) {
+                    AppServices.shared.dyno.open(run, show: false)
+                }
             } catch {
                 self.error = "Could not save the session: \(error.localizedDescription)"
             }

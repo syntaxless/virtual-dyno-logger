@@ -277,6 +277,9 @@ final class VehicleProfileTests: XCTestCase {
         XCTAssertEqual(q, VehicleProfile(drivetrainLossPercent: 18, rpmPerMPH: 70))
         XCTAssertEqual(q.dynoFields, ["loss": 18, "rpmpm": 70])
         XCTAssertTrue(VehicleProfile(tireSize: "").isEmpty)
+        let peaks = SessionSummary.DynoPeaks(pull: 1, pulls: 2, axis: "RPM", hp: 389.6, hpAt: 6800, torque: 360.4, torqueAt: 4100,
+                                             wheelHP: 307, boost: nil)
+        XCTAssertEqual(peaks.short, "390 HP · 360 LB-FT")
         // A profile saved by 1.1, before these fields, still decodes.
         let old = try! JSONDecoder().decode(VehicleProfile.self, from: Data(#"{"curbWeightLb":3300,"dragCoefficient":0.32}"#.utf8))
         XCTAssertEqual(old, VehicleProfile(curbWeightLb: 3300, dragCoefficient: 0.32))

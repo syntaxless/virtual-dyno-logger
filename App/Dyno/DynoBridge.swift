@@ -12,18 +12,9 @@ import WebKit
 /// dyno.turboloser.co.
 @MainActor
 final class DynoBridge: NSObject, ObservableObject {
-    /// What the page sent last: the shown pull's peaks, or nil before any run and when it found no pull.
-    struct Peaks: Equatable {
-        var pull: Int
-        var pulls: Int
-        var axis: String
-        var hp: Double
-        var hpAt: Double
-        var torque: Double?
-        var torqueAt: Double?
-        var wheelHP: Double
-        var boost: Double?
-    }
+    /// What the page sent last: the shown pull's peaks, or nil before any run and when it found no pull. They are saved
+    /// with the run (session.json), so Runs, Siri and the car screen can show them.
+    typealias Peaks = SessionSummary.DynoPeaks
 
     struct Shared: Identifiable {
         let url: URL
@@ -43,11 +34,14 @@ final class DynoBridge: NSObject, ObservableObject {
     private var pageReady = false
     private var pending: (files: [String: String], car: [String: Double])?
     private var downloading: URL?
+    private var runFolder: URL?
+    private var saveTask: Task<Void, Never>?
 
     static var pageURL: URL? { Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Dyno") }
 
-    /// Loads a saved run's log and track into the dyno and asks for the Dyno tab.
-    func open(_ session: StoredSession) {
+    /// Loads a saved run's log and track into the dyno, and with `show` asks for the Dyno tab. Without it the dyno works
+    /// out the run in the background (right after a run is saved), so its peaks are there for Siri and the Runs tab.
+    func open(_ session: StoredSession, show: Bool = true) {
         var run: [String: String] = [:]
         if let log = session.engineLog, let text = try? String(contentsOf: log, encoding: .utf8) {
             run["csv"] = text
@@ -65,14 +59,15 @@ final class DynoBridge: NSObject, ObservableObject {
         }
         guard !run.isEmpty else {
             loadError = "\(session.name) has no log or track to load."
-            openCount += 1
+            if show { openCount += 1 }
             return
         }
         loadError = nil
         runName = session.name
+        runFolder = session.folder
         peaks = nil
         pending = (run, car)
-        openCount += 1
+        if show { openCount += 1 }
         _ = webView
         send()
     }
@@ -113,10 +108,30 @@ final class DynoBridge: NSObject, ObservableObject {
         let num = { (k: String) -> Double? in (m[k] as? NSNumber)?.doubleValue }
         guard let pulls = num("pulls"), pulls > 0, let hp = num("hp"), let wheel = num("whp") else {
             peaks = nil
+            save()
             return
         }
         peaks = Peaks(pull: Int(num("pull") ?? 1), pulls: Int(pulls), axis: m["axis"] as? String ?? "RPM", hp: hp,
                       hpAt: num("hpAt") ?? 0, torque: num("tq"), torqueAt: num("tqAt"), wheelHP: wheel, boost: num("boost"))
+        save()
+    }
+
+    /// Writes the peaks into the run's session.json a second after the page stops changing them (a field being typed).
+    private func save() {
+        saveTask?.cancel()
+        guard let folder = runFolder else { return }
+        let value = peaks
+        saveTask = Task {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            let dec = JSONDecoder()
+            dec.dateDecodingStrategy = .iso8601
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent("session.json")),
+                  var summary = try? dec.decode(SessionSummary.self, from: data), summary.dyno != value else { return }
+            summary.dyno = value
+            try? SessionFiles.writeSummary(summary, to: folder)
+            AppServices.shared.sessions.reload()
+        }
     }
 }
 

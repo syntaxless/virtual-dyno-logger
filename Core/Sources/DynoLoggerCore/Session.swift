@@ -27,6 +27,38 @@ public struct SessionSummary: Codable, Equatable, Sendable {
     public var vehicleProfile: VehicleProfile?
     /// The Accessport log attached to this run, if any.
     public var accessport: AttachedLog?
+    /// What the Virtual Dyno (the app's Dyno tab) made of this run, with the settings it last showed.
+    public var dyno: DynoPeaks?
+
+    /// The peaks of the pull the dyno showed. `axis` is "RPM", or "MPH" for a GPS-only run.
+    public struct DynoPeaks: Codable, Equatable, Sendable {
+        public var pull: Int
+        public var pulls: Int
+        public var axis: String
+        public var hp: Double
+        public var hpAt: Double
+        public var torque: Double?
+        public var torqueAt: Double?
+        public var wheelHP: Double
+        public var boost: Double?
+        public init(pull: Int, pulls: Int, axis: String, hp: Double, hpAt: Double, torque: Double?, torqueAt: Double?,
+                    wheelHP: Double, boost: Double?) {
+            self.pull = pull
+            self.pulls = pulls
+            self.axis = axis
+            self.hp = hp
+            self.hpAt = hpAt
+            self.torque = torque
+            self.torqueAt = torqueAt
+            self.wheelHP = wheelHP
+            self.boost = boost
+        }
+
+        /// "390 HP · 360 LB-FT"
+        public var short: String {
+            "\(Int(hp.rounded())) HP" + (torque.map { " · \(Int($0.rounded())) LB-FT" } ?? "")
+        }
+    }
 
     public struct AttachedLog: Codable, Equatable, Sendable {
         public var file: String
@@ -74,6 +106,7 @@ public struct SessionSummary: Codable, Equatable, Sendable {
         phoneBarometer = try c.decodeIfPresent(Bool.self, forKey: .phoneBarometer) ?? false
         vehicleProfile = try c.decodeIfPresent(VehicleProfile.self, forKey: .vehicleProfile)
         accessport = try c.decodeIfPresent(AttachedLog.self, forKey: .accessport)
+        dyno = try c.decodeIfPresent(DynoPeaks.self, forKey: .dyno)
     }
 }
 

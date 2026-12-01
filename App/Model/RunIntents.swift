@@ -99,6 +99,13 @@ struct EndRunIntent: AppIntent {
         let deadline = Date().addingTimeInterval(12)
         while rec.saving && Date() < deadline { try? await Task.sleep(nanoseconds: 250_000_000) }
         if let e = rec.error { return .result(dialog: IntentDialog(stringLiteral: e)) }
+        // The dyno works the run out in the background; its peaks usually come within a couple of seconds.
+        let dyno = AppServices.shared.dyno, until = Date().addingTimeInterval(5)
+        while dyno.peaks == nil && Date() < until { try? await Task.sleep(nanoseconds: 250_000_000) }
+        if let p = dyno.peaks {
+            let tq = p.torque.map { " and \(Int($0.rounded())) lb-ft" } ?? ""
+            return .result(dialog: IntentDialog(stringLiteral: "Saved your run: about \(Int(p.hp.rounded())) horsepower\(tq). It's in the Dyno tab."))
+        }
         if let r = rec.guide.lastResult { return .result(dialog: IntentDialog(stringLiteral: "Saved your run. " + r)) }
         return .result(dialog: "Saved your run. Open it in the Dyno tab to see the numbers.")
     }
