@@ -50,6 +50,67 @@ public struct SessionSummary: Codable, Equatable, Sendable {
     /// Whether the owner added this run to Dragon Drive as a drive (its route on the Routes map): "sent", or "deleted"
     /// once Dragon Drive says it was deleted there (it is never sent again). Nil: never sent.
     public var dragonDrive: String?
+    /// Every full-throttle pull the dyno found in the run, each with its own peaks and its place in the run, as it last
+    /// worked the run out (`dyno` is the one it showed). Nil before the dyno has seen the run.
+    public var pulls: [PullResult]?
+
+    /// One pull's dyno result. `start` and `end` are seconds from the start of the log (the run's start), which places it
+    /// on the run's route. A pull the dyno did not show uses the shown pull's GPS heading and weather.
+    public struct PullResult: Codable, Equatable, Sendable, Identifiable {
+        public var pull: Int
+        public var from: Double
+        public var to: Double
+        public var start: Double
+        public var end: Double
+        public var hp: Double
+        public var hpAt: Double
+        public var torque: Double?
+        public var torqueAt: Double?
+        public var wheelHP: Double
+        public var boost: Double?
+        public var id: Int { pull }
+        public init(pull: Int, from: Double, to: Double, start: Double, end: Double, hp: Double, hpAt: Double, torque: Double?,
+                    torqueAt: Double?, wheelHP: Double, boost: Double?) {
+            self.pull = pull
+            self.from = from
+            self.to = to
+            self.start = start
+            self.end = end
+            self.hp = hp
+            self.hpAt = hpAt
+            self.torque = torque
+            self.torqueAt = torqueAt
+            self.wheelHP = wheelHP
+            self.boost = boost
+        }
+
+        /// The dyno's peaks message carries `all`: [{pull, lo, hi, t0, t1, hp, hpAt, tq, tqAt, whp, boost}].
+        public static func list(fromMessage m: [String: Any]) -> [PullResult] {
+            guard let all = m["all"] as? [[String: Any]] else { return [] }
+            return all.compactMap { x in
+                let n = { (k: String) -> Double? in (x[k] as? NSNumber)?.doubleValue }
+                guard let p = n("pull"), let hp = n("hp"), let w = n("whp"), hp.isFinite, w.isFinite else { return nil }
+                return PullResult(pull: Int(p), from: n("lo") ?? 0, to: n("hi") ?? 0, start: n("t0") ?? 0, end: n("t1") ?? 0, hp: hp,
+                                  hpAt: n("hpAt") ?? 0, torque: n("tq"), torqueAt: n("tqAt"), wheelHP: w, boost: n("boost"))
+            }
+        }
+
+        /// "390 HP · 360 LB-FT"
+        public var short: String {
+            "\(Int(hp.rounded())) HP" + (torque.map { " · \(Int($0.rounded())) LB-FT" } ?? "")
+        }
+
+        /// "3,000-6,800 RPM, 1:23 into the run"
+        public func range(axis: String) -> String {
+            let f = NumberFormatter()
+            f.locale = Locale(identifier: "en_US")   // like the dyno's own "3,000-6,800 RPM"
+            f.numberStyle = .decimal
+            f.maximumFractionDigits = 0
+            let s = Int(start.rounded())
+            return (f.string(from: from as NSNumber) ?? "") + "-" + (f.string(from: to as NSNumber) ?? "") + " " + axis
+                + String(format: ", %d:%02d into the run", s / 60, s % 60)
+        }
+    }
 
     /// A run's drive numbers, in SI units (metres, seconds, m/s), as Dragon Drive's stats give them. A timed run that did
     /// not happen in the run is nil.
@@ -174,6 +235,7 @@ public struct SessionSummary: Codable, Equatable, Sendable {
         fuelGrade = try c.decodeIfPresent(String.self, forKey: .fuelGrade)
         drive = try c.decodeIfPresent(DriveFigures.self, forKey: .drive)
         dragonDrive = try c.decodeIfPresent(String.self, forKey: .dragonDrive)
+        pulls = try c.decodeIfPresent([PullResult].self, forKey: .pulls)
     }
 }
 

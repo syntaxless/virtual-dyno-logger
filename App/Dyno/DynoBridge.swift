@@ -22,6 +22,8 @@ final class DynoBridge: NSObject, ObservableObject {
     }
 
     @Published private(set) var peaks: Peaks?
+    /// Every pull the page found in the run, each with its own peaks (the page's `all`); saved with the run.
+    @Published private(set) var pullResults: [SessionSummary.PullResult] = []
     /// The page's Car & Conditions fields for the run on it, each with where its value came from (log, GPS, weather,
     /// coast-down, garage, typed or default), and its coast-down line. Saved with the run like the peaks.
     @Published private(set) var fields: [DynoField] = []
@@ -162,6 +164,7 @@ final class DynoBridge: NSObject, ObservableObject {
         guard m["type"] as? String == "peaks" else { return }
         worked = true
         let num = { (k: String) -> Double? in (m[k] as? NSNumber)?.doubleValue }
+        pullResults = SessionSummary.PullResult.list(fromMessage: m)
         guard let pulls = num("pulls"), pulls > 0, let hp = num("hp"), let wheel = num("whp") else {
             peaks = nil
             save()
@@ -170,6 +173,12 @@ final class DynoBridge: NSObject, ObservableObject {
         peaks = Peaks(pull: Int(num("pull") ?? 1), pulls: Int(pulls), axis: m["axis"] as? String ?? "RPM", hp: hp,
                       hpAt: num("hpAt") ?? 0, torque: num("tq"), torqueAt: num("tqAt"), wheelHP: wheel, boost: num("boost"))
         save()
+    }
+
+    /// Shows pull `n` (1-based) of the run on the page, as picking it in the page's pull list does.
+    func showPull(_ n: Int) {
+        guard pageReady else { return }
+        webView.evaluateJavaScript("(()=>{const s=document.getElementById('pull');s.value=String(\(n - 1));s.dispatchEvent(new Event('change'))})()")
     }
 
     /// The share sheet's items for the shown chart: the share card image and a dyno.turboloser.co link that carries the
@@ -216,7 +225,7 @@ final class DynoBridge: NSObject, ObservableObject {
     private func save() {
         saveTask?.cancel()
         guard let folder = runFolder else { return }
-        let value = peaks, list = fields.isEmpty ? nil : fields, coast = coastNote
+        let value = peaks, list = fields.isEmpty ? nil : fields, coast = coastNote, each = pullResults.isEmpty ? nil : pullResults
         saveTask = Task {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled else { return }
@@ -224,7 +233,8 @@ final class DynoBridge: NSObject, ObservableObject {
             dec.dateDecodingStrategy = .iso8601
             guard let data = try? Data(contentsOf: folder.appendingPathComponent("session.json")),
                   var summary = try? dec.decode(SessionSummary.self, from: data),
-                  summary.dyno != value || summary.dynoFields != list || summary.dynoCoast != coast else { return }
+                  summary.dyno != value || summary.dynoFields != list || summary.dynoCoast != coast || summary.pulls != each else { return }
+            summary.pulls = each
             summary.dyno = value
             summary.dynoFields = list
             summary.dynoCoast = coast

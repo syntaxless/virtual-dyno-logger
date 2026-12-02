@@ -104,7 +104,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 if let t = d.quarter { s += String(format: " · 1/4 mi %.1f s", t) } else if let t = d.sixtyTo130 { s += String(format: " · 60-130 %.1f s", t) }
                 return s
             }
-            let item = CPListItem(text: (m.vehicle.isEmpty ? "Run" : m.vehicle) + (m.dyno.map { ": " + $0.short } ?? ""),
+            // With several pulls, the best one's peaks and how many pulls the run had.
+            let best = m.pulls?.max { $0.hp < $1.hp }
+            let peak = best.map { b in ": " + b.short + ((m.pulls?.count ?? 0) > 1 ? " (\(m.pulls!.count) pulls)" : "") } ?? m.dyno.map { ": " + $0.short }
+            let item = CPListItem(text: (m.vehicle.isEmpty ? "Run" : m.vehicle) + (peak ?? ""),
                                   detailText: m.start.formatted(date: .abbreviated, time: .shortened)
                                       + (drive.map { " · " + $0 } ?? "")
                                       + (m.dyno == nil && drive == nil ? " · open it in the Dyno tab on the phone" : ""))

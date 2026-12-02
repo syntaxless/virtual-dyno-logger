@@ -46,6 +46,7 @@ struct SessionsView: View {
         return "\(secs / 60):\(String(format: "%02d", secs % 60)) · \(m.engineRows) OBD rows · \(m.trackPoints) GPS points"
             + (m.drive.flatMap { $0.distance >= 16 ? " · " + $0.distanceText : nil } ?? "")
             + (m.goProRecorded ? " · video" : "") + (m.dyno.map { " · " + $0.short } ?? "")
+            + ((m.pulls?.count ?? 0) > 1 ? " · \(m.pulls!.count) pulls" : "")
     }
 }
 
@@ -130,6 +131,14 @@ struct SessionDetail: View {
                 }
             }
 
+            if let all = current.summary?.pulls, all.count > 1, let d = current.summary?.dyno {
+                Panel(title: "Pulls") {
+                    PullList(pulls: all, axis: d.axis, shown: d.pull)
+                    Text("Every full-throttle pull in the run, each worked out by the dyno. Open in Dyno and pick one to see its chart.")
+                        .font(.vtCaption).foregroundStyle(Phosphor.mut)
+                }
+            }
+
             if let d = current.summary?.drive, d.distance >= 16 {
                 Panel(title: "Drive") {
                     detail("Distance", d.distanceText)
@@ -168,13 +177,18 @@ struct SessionDetail: View {
 
     /// Add this run's route to Dragon Drive (private), or say it is there.
     @ViewBuilder private var dragonDriveRow: some View {
+        // Only signed in to Dragon Drive (the owner's rule): signed out, nothing about Dragon Drive shows on a run.
+        if dd.signedIn { dragonDriveState }
+    }
+
+    @ViewBuilder private var dragonDriveState: some View {
         switch current.summary?.dragonDrive {
         case "sent":
             PromptLine(text: "In Dragon Drive as a private drive, with its route on the Routes map.", color: Phosphor.fg)
         case "deleted":
             PromptLine(text: "Deleted in Dragon Drive, so it isn't sent again.", color: Phosphor.mut)
         default:
-            if dd.signedIn, current.track != nil {
+            if current.track != nil {
                 Button(toDD.busy ? "Adding..." : "Add to Dragon Drive") { Task { await toDD.add([current]) } }
                     .buttonStyle(BracketButtonStyle())
                     .disabled(toDD.busy)

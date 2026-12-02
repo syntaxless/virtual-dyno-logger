@@ -14,6 +14,13 @@ struct DynoResultCard: View {
     private var peaks: SessionSummary.DynoPeaks? { live ? dyno.peaks : run.summary?.dyno }
     private var fields: [DynoField] { live ? dyno.fields : run.summary?.dynoFields ?? [] }
     private var coast: String? { live ? dyno.coastNote : run.summary?.dynoCoast }
+    private var each: [SessionSummary.PullResult] { live ? dyno.pullResults : run.summary?.pulls ?? [] }
+    /// Tapping a pull shows it on the page, only while this run is the one on it.
+    private var pickPull: (@MainActor (Int) -> Void)? {
+        guard live else { return nil }
+        let d = dyno
+        return { d.showPull($0) }
+    }
     private var working: Bool { live ? !dyno.worked && dyno.loadError == nil : run.summary?.dyno == nil && run.summary?.dynoFields == nil }
 
     var body: some View {
@@ -28,6 +35,7 @@ struct DynoResultCard: View {
                     StatTile(title: "Boost", value: p.boost.map { String(format: "%.1f", $0) } ?? "N/A", unit: "PSI", color: Phosphor.pink, size: 44)
                 }
                 PromptLine(text: pullText(p), color: Phosphor.amber)
+                if each.count > 1 { PullList(pulls: each, axis: p.axis, shown: p.pull, pick: pickPull) }
             } else if working {
                 PromptLine(text: "The dyno is working out the run...", color: Phosphor.amber)
             } else if let e = live ? dyno.loadError : nil {
@@ -56,6 +64,38 @@ struct DynoResultCard: View {
     private func pullText(_ p: SessionSummary.DynoPeaks) -> String {
         let at = p.axis == "MPH" ? "\(Int(p.hpAt.rounded())) MPH" : (Int((p.hpAt / 10).rounded()) * 10).formatted() + " RPM"
         return (p.pulls > 1 ? "Pull \(p.pull) of \(p.pulls)" : "1 pull") + ", peak power at " + at + "."
+    }
+}
+
+/// Every pull the dyno found in a run, each with its own result: the run is one recording, like a Dragon Drive drive, and
+/// every full-throttle pull in it is measured. With `pick`, tapping a pull shows it in the Dyno tab.
+struct PullList: View {
+    let pulls: [SessionSummary.PullResult]
+    let axis: String
+    var shown: Int?
+    var pick: (@MainActor (Int) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(pulls) { p in
+                Button { pick?(p.pull) } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(p.pull == shown ? "[ >> ]" : "[ \(p.pull) ]").foregroundStyle(p.pull == shown ? Phosphor.fg : Phosphor.dim)
+                            Text("Pull \(p.pull)").foregroundStyle(Phosphor.hi)
+                            Spacer(minLength: 4)
+                            Text(p.short).foregroundStyle(Phosphor.amber).monospacedDigit()
+                        }
+                        .font(.vtBody)
+                        Text(p.range(axis: axis)).font(.vtSmall).foregroundStyle(Phosphor.mut)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(pick == nil)
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 }
 
