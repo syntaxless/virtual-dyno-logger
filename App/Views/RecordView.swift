@@ -18,6 +18,12 @@ struct RecordView: View {
     @State private var editingProfile = false
     @State private var addingCar = false
     @State private var newCar = ""
+    /// Fuel level (%) typed for runs where the car does not report one over OBD-II.
+    static let fuelKey = "fuelPercent"
+    @AppStorage(RecordView.fuelKey) private var fuelText = ""
+    /// The fuel in the tank, an octane or blend (91, 93, E30, E85), saved with each run to tell runs apart.
+    static let fuelGradeKey = "fuelGrade"
+    @AppStorage(RecordView.fuelGradeKey) private var fuelGrade = ""
 
     var body: some View {
         TerminalScreen(path: "logger",
@@ -56,6 +62,25 @@ struct RecordView: View {
                 Button { editingProfile = true } label: { Text(profileText) }
                     .buttonStyle(BracketButtonStyle())
                     .disabled(recorder.isRecording)
+                HStack(spacing: 8) {
+                    Text("Fuel level (%)").font(.vtSmall).foregroundStyle(Phosphor.hi)
+                    TextField("", text: $fuelText, prompt: Text(fuelPrompt).foregroundColor(Phosphor.mut))
+                        .keyboardType(.decimalPad)
+                        .terminalField(focused: false)
+                        .frame(maxWidth: 110)
+                        .disabled(recorder.isRecording)
+                }
+                HStack(spacing: 8) {
+                    Text("Fuel (octane or blend)").font(.vtSmall).foregroundStyle(Phosphor.hi)
+                    TextField("", text: $fuelGrade, prompt: Text("e.g. 93, E30").foregroundColor(Phosphor.mut))
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .terminalField(focused: false)
+                        .frame(maxWidth: 110)
+                        .disabled(recorder.isRecording)
+                }
+                Text("Fuel level takes the missing fuel off the car's weight, with the tank size in Car details; the car's own reading over OBD-II is used when it has one. The octane or blend is saved with the run so you can tell pulls apart, and an E blend sets the fuel's weight.")
+                    .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
             .sheet(isPresented: $editingProfile) { VehicleProfileView(vehicle: vehicle) }
 
@@ -216,6 +241,11 @@ struct RecordView: View {
             Text("Connect what you have; anything missing is typed in the dyno instead.")
                 .font(.vtCaption).foregroundStyle(Phosphor.mut)
         }
+    }
+
+    /// The car's live fuel level as the hint when OBD-II reports one, else an example.
+    private var fuelPrompt: String {
+        obd.latest[.fuelLevel].map { String(format: "car: %.0f", $0) } ?? "e.g. 50"
     }
 
     private var profileText: String {

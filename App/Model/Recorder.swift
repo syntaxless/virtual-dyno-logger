@@ -177,6 +177,13 @@ final class Recorder: ObservableObject {
             vehicleProfile: VehicleProfiles.profile(for: UserDefaults.standard.string(forKey: "vehicle") ?? "")
         )
         s.weather = weather.map { [$0] } ?? []
+        // The fuel level typed on the Record screen, only when the car reported none (its own reading is per row).
+        if !engine.contains(where: { $0.fuelPercent != nil }),
+           let f = Double(UserDefaults.standard.string(forKey: RecordView.fuelKey) ?? ""), (0...100).contains(f) {
+            s.fuelPercent = f
+        }
+        let grade = (UserDefaults.standard.string(forKey: RecordView.fuelGradeKey) ?? "").trimmingCharacters(in: .whitespaces)
+        if !grade.isEmpty { s.fuelGrade = String(grade.prefix(20)) }
         return s
     }
 

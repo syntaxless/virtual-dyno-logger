@@ -58,9 +58,10 @@ public enum PedalSource: String, Codable, Sendable {
 /// - "Weather Humidity (%)", "Weather Wind (MPH)", "Weather Wind From (deg)", "Weather Air Temp (F)",
 ///   "Weather Sea-Level Pressure (hPa)": Open-Meteo's current conditions where the phone was, from the snapshot
 ///   nearest in time to each row (one is taken at the start of the run and one at the end);
-/// - "Fuel Level (%)" from the car, and the vehicle profile typed in the app: "Curb Weight (lbs)" (the typed curb
-///   weight, which is with a full tank, less the fuel that is not in the tank at that row), "Driver + Cargo (lbs)",
-///   "Drag Coefficient" and "Frontal Area (m2)". The first two are the dyno's own field names.
+/// - "Fuel Level (%)" from the car (OBD-II PID 0x2F), and the vehicle profile typed in the app: "Curb Weight (lbs)" (with a
+///   full tank), "Fuel Tank (gal)", "Driver + Cargo (lbs)", "Drag Coefficient" and "Frontal Area (m2)". The dyno takes the
+///   missing fuel off the curb weight itself. Earlier builds wrote the curb weight already less the missing fuel and
+///   no tank column; the dyno knows such a log by the missing tank column.
 public enum EngineLog {
     public static let psiPerKPa = 1 / 6.89476
     static let standardBaroKPa = 101.325
@@ -93,6 +94,7 @@ public enum EngineLog {
         let vp = vehicle?.isEmpty == false ? vehicle : nil
         if hasFuel { header.append("Fuel Level (%)") }
         if vp?.curbWeightLb != nil { header.append("Curb Weight (lbs)") }
+        if vp?.tankGallons != nil { header.append("Fuel Tank (gal)") }
         if vp?.driverCargoLb != nil { header.append("Driver + Cargo (lbs)") }
         if vp?.dragCoefficient != nil { header.append("Drag Coefficient") }
         if vp?.frontalAreaM2 != nil { header.append("Frontal Area (m2)") }
@@ -129,7 +131,9 @@ public enum EngineLog {
             }
             if hasFuel { row.append(fuel.map { fmt($0, 1) } ?? "") }
             if let vp {
-                if vp.curbWeightLb != nil { row.append(vp.weightLb(fuelPercent: fuel).map { fmt($0, 0) } ?? "") }
+                // Full-tank curb weight and the tank's size: the dyno takes off the fuel the Fuel Level column says is missing.
+                if let c = vp.curbWeightLb { row.append(fmt(c, 0)) }
+                if let t = vp.tankGallons { row.append(fmt(t, 1)) }
                 if let d = vp.driverCargoLb { row.append(fmt(d, 0)) }
                 if let c = vp.dragCoefficient { row.append(fmt(c, 3)) }
                 if let a = vp.frontalAreaM2 { row.append(fmt(a, 2)) }

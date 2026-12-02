@@ -29,7 +29,7 @@ final class DynoFieldTests: XCTestCase {
     func testOnlyCoastAndTypedCarFieldsGoBackToTheCar() {
         let p = VehicleProfile(curbWeightLb: 3400, tankGallons: 14.5, dragCoefficient: 0.32, rollingResistance: 0.012)
         let fields = [
-            DynoField(id: "curb", label: "Curb Weight (lbs)", value: 3350, source: "log"),     // from this profile, less fuel
+            DynoField(id: "curb", label: "Curb Weight (lbs)", value: 3350, source: "log"),     // from this profile
             DynoField(id: "cd", label: "Drag Coefficient", value: 0.305, source: "coast"),
             DynoField(id: "crr", label: "Rolling Resistance", value: 0.0118, source: "coast"),
             DynoField(id: "loss", label: "Drivetrain Loss (%)", value: 17, source: "typed"),
@@ -37,9 +37,13 @@ final class DynoFieldTests: XCTestCase {
             DynoField(id: "load", label: "Driver + Cargo (lbs)", value: 250, source: "car"),     // already the garage's
             DynoField(id: "temp", label: "Air Temp (°F)", value: 70, source: "typed"),          // not a car field
             DynoField(id: "rpmpm", label: "RPM per MPH (GPS Only)", value: 0, source: "typed"),  // 0 means unknown
+            DynoField(id: "tank", label: "Fuel Tank (gal)", value: 15, source: "log"),          // the log's column, from this profile
+            DynoField(id: "fuel", label: "Fuel Level (%)", value: 40, source: "typed"),         // the run's, not the car's
+            DynoField(id: "tirew", label: "Tire Width (mm)", value: 245, source: "typed"),
         ]
         let r = p.updated(with: fields)
-        XCTAssertEqual(r.changed.map(\.id), ["cd", "crr", "loss"])
+        XCTAssertEqual(r.changed.map(\.id), ["cd", "crr", "loss", "tirew"])
+        XCTAssertEqual(r.profile.tireWidthMm, 245)
         XCTAssertEqual(r.profile.curbWeightLb, 3400)
         XCTAssertEqual(r.profile.tankGallons, 14.5)
         XCTAssertEqual(r.profile.dragCoefficient, 0.305)
@@ -48,6 +52,14 @@ final class DynoFieldTests: XCTestCase {
         XCTAssertNil(r.profile.frontalAreaM2)
         XCTAssertNil(r.profile.driverCargoLb)
         XCTAssertNil(r.profile.rpmPerMPH)
+    }
+
+    func testMeasuredRPMPerMPHGoesBackButOneFromTheTireDoesNot() {
+        let measured = VehicleProfile().updated(with: [DynoField(id: "rpmpm", label: "RPM per MPH (GPS Only)", value: 58.6, source: "log")])
+        XCTAssertEqual(measured.profile.rpmPerMPH, 58.6)
+        let worked = VehicleProfile().updated(with: [DynoField(id: "rpmpm", label: "RPM per MPH (GPS Only)", value: 61.2, source: "tire")])
+        XCTAssertTrue(worked.changed.isEmpty)
+        XCTAssertEqual(DynoField(id: "rpmpm", label: "", value: 61.2, source: "tire").sourceName, "tire size")
     }
 
     func testNothingChangesWhenTheCarAlreadyHasTheValueOrItIsUnbelievable() {

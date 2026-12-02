@@ -57,13 +57,17 @@ final class DynoBridge: NSObject, ObservableObject {
             run["gpx"] = text
             run["gpxName"] = gpx.lastPathComponent
         }
+        // The run's fuel label (octane or blend), or none, so the last run's does not stay on the page.
+        run["fuelGrade"] = session.summary?.fuelGrade ?? ""
         var car: [String: Double] = [:]
         if let name = session.summary.map({ Garage.current($0.vehicle) }) {
             // Today's garage preset for the car, with the weight and drag the run was recorded with on top.
             car = VehicleProfiles.profile(for: name)?.dynoFields ?? [:]
             car.merge(session.summary?.vehicleProfile?.dynoFields ?? [:]) { _, recorded in recorded }
         }
-        guard !run.isEmpty else {
+        // The run's fuel level as typed on the Record screen; the log's OBD-II Fuel Level column wins in the dyno.
+        if let f = session.summary?.fuelPercent { car["fuel"] = f }
+        guard run["csv"] != nil || run["gpx"] != nil else {
             loadError = "\(session.name) has no log or track to load."
             if show { openCount += 1 }
             return
