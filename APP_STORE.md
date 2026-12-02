@@ -68,7 +68,7 @@ Description (1.2):
 > Keep each car's weight, drag, drivetrain loss, fuel tank, tire size and gearing, plus a photo. The current car names every run and fills the dyno's car fields.
 >
 > CARPLAY AND SIRI
-> Start a run and see the last result from CarPlay. Or say "Start Dyno logging" and "Stop Dyno logging", or "Start a Dyno pull" and "Dyno end pull", hands-free.
+> Start a run and see the last result from CarPlay. Or say "Start dyno" and "End dyno" (or "Start Dyno logging" and "Stop Dyno logging") hands-free.
 >
 > OPTIONAL DRAGON DRIVE ACCOUNT
 > Sign in with a Dragon Drive account to keep the same garage in the app, Dragon Drive and the Virtual Dyno website, post a dyno chart to your Dragon Drive feed, or add a run to Dragon Drive as a private drive. Everything else works without an account.
