@@ -39,8 +39,8 @@ archive), SKU anything, e.g. `virtualdynologger`.
 | Field | Value |
 | --- | --- |
 | Name | Virtual Dyno Logger |
-| Subtitle (30 max) | Log OBD + GPS for Virtual Dyno |
-| Promotional text | Record a dyno pull from your OBD-II adapter, RaceBox and GoPro at once, then load the files straight into the free Virtual Dyno for horsepower and torque curves. |
+| Subtitle (30 max) | Dyno charts from your drives |
+| Promotional text | Record a pull with your OBD-II adapter, RaceBox and GoPro, and see horsepower and torque for every pull right away in the built-in Virtual Dyno. |
 | Category | Utilities (secondary: Navigation, or none) |
 | Age rating | 4+ (answer "None" to everything) |
 | Price | Free |
@@ -52,23 +52,31 @@ archive), SKU anything, e.g. `virtualdynologger`.
 Keywords (100 characters, comma separated, no spaces needed):
 `dyno,obd2,obd,elm327,racebox,horsepower,torque,gps,logger,gopro,accessport,datalog,track,car,tuning`
 
-Description (draft):
+Description (for 1.2, the first App Store version):
 
-> Virtual Dyno Logger records a dyno run from your car and saves the files the free Virtual Dyno
-> (dyno.turboloser.co) turns into horsepower and torque curves.
+> Virtual Dyno Logger turns a drive into a dyno sheet. Record a run, and the built-in Virtual Dyno works out
+> horsepower, torque, wheel horsepower and boost for every full-throttle pull, right on your iPhone.
 >
 > Connect a Bluetooth OBD-II adapter, a GPS (a RaceBox, any Bluetooth NMEA receiver, or the iPhone's own) and
-> optionally a GoPro, then press Start Run. The app logs engine speed, vehicle speed, accelerator pedal, boost,
-> barometric pressure and air temperature, records a GPS track with speed, and starts and stops the GoPro with the run
-> so the video lines up with the data.
+> optionally a GoPro, then press Start Run, or say "Start a Dyno pull" to Siri, or start it from CarPlay. The app logs
+> engine speed, vehicle speed, pedal, boost, fuel level, barometric pressure and air temperature, records a GPS track
+> with speed, fetches the weather for the run, and starts and stops the GoPro so the video lines up with the data.
 >
-> Each run is saved as a Cobb Accessport-style CSV and a GPX track, ready for the Virtual Dyno's two upload boxes and
-> visible in the Files app.
+> When the run stops, the Dyno tab shows the chart and each pull's peaks, and lists where every number came from:
+> the car's sensors, GPS, weather, a coast-down or your garage. Keep each car's weight, drag and tire details in the
+> garage, compare pulls, and share a chart as an image or a link.
+>
+> Each run is also saved as a Cobb Accessport-style CSV and a GPX track, visible in the Files app, for the free
+> Virtual Dyno at dyno.turboloser.co. Attach a log from your Accessport to use the car's own boost sensor.
+>
+> Optional: sign in with a Dragon Drive account to sync your garage, add runs to your drives, and post a chart to
+> your feed. The app works fully without an account.
 >
 > - Works with ELM327 Bluetooth LE adapters such as OBDLink CX and MX+, Vgate iCar Pro, vLinker and Veepeak
 > - 25 Hz GPS from a RaceBox Mini, Mini S or Micro
 > - GoPro HERO9 and later
-> - No ads, no tracking: your runs stay on your iPhone until you share them or post one to Dragon Drive
+> - Siri, Live Activity and CarPlay controls
+> - No ads, no tracking: your runs stay on your iPhone unless you share them or post one to Dragon Drive
 >
 > Only use the app where it is legal and safe: on a closed course or a dyno. Set it up before you drive.
 
