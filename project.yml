@@ -18,7 +18,7 @@ packages:
   # central with state restoration, RaceBox/NMEA GPS, GoPros, Siri and Live Activity helpers).
   TurboloserKit:
     url: https://github.com/syntaxless/turboloser-kit
-    branch: claude/project-thread-74d5tv
+    branch: main
 targets:
   DynoLogger:
     type: application
