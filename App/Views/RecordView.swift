@@ -28,7 +28,7 @@ struct RecordView: View {
     var body: some View {
         ScrollViewReader { proxy in screen
             // Screenshot mode's result shot (Demo, -demoResult): bring the card to the top of the screen.
-            .onChange(of: recorder.lastSaved) {
+            .onChange(of: recorder.lastSaved, initial: true) {
                 guard Demo.showsResult else { return }
                 Task {
                     try? await Task.sleep(nanoseconds: 500_000_000)

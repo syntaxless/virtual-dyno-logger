@@ -10,12 +10,14 @@ set -euo pipefail
 DEVICE="${DEVICE:-iPhone 16 Pro Max}"
 BUNDLE=com.itschefff.virtualdynologger
 OUT="screenshots/${DEVICE// /_}"
+# Built on the internal disk: on an exFAT drive the build picks up ._ files inside the app and the Simulator refuses it.
+BUILD="${TMPDIR:-/tmp}/dynologger-screenshots-build"
 mkdir -p "$OUT"
 
 [ -d DynoLogger.xcodeproj ] || xcodegen
 xcodebuild -quiet -project DynoLogger.xcodeproj -scheme DynoLogger -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-APP=build/Build/Products/Debug-iphonesimulator/DynoLogger.app
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath "$BUILD" CODE_SIGNING_ALLOWED=NO build
+APP="$BUILD/Build/Products/Debug-iphonesimulator/DynoLogger.app"
 
 # The simulator called $DEVICE, or a new one of that model on the newest installed iOS runtime.
 UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -25,7 +27,9 @@ print(next((x['udid'] for k, r in d.items() if 'iOS' in k for x in r if x['name'
 if [ -z "$UDID" ]; then
   RUNTIME=$(xcrun simctl list runtimes available -j | python3 -c "
 import json, sys
-r = [x for x in json.load(sys.stdin)['runtimes'] if x['platform'] == 'iOS']
+import re
+# Skip device-specific runtimes (com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4): they only run that model.
+r = [x for x in json.load(sys.stdin)['runtimes'] if x['platform'] == 'iOS' and re.search(r'iOS-[0-9-]+$', x['identifier'])]
 print(max(r, key=lambda x: [int(p) for p in x['version'].split('.')])['identifier'] if r else '')")
   [ -n "$RUNTIME" ] || { echo "No iOS Simulator runtime installed (Xcode > Settings > Components)"; exit 1; }
   UDID=$(xcrun simctl create "$DEVICE" "com.apple.CoreSimulator.SimDeviceType.${DEVICE// /-}" "$RUNTIME")

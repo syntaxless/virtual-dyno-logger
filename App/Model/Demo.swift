@@ -67,6 +67,12 @@ enum Demo {
         guard let newest = sessions.sessions.first else { return }
         if dyno.runName != newest.name { dyno.open(newest, show: false) }
         if showsResult { recorder.demoShowSaved(newest.folder) }
+        // The Dyno tab's shot: the page puts the four peak tiles first, which fill a phone screen, so bring the chart up.
+        if startTab == "dyno" {
+            for _ in 0..<150 where !dyno.worked && dyno.loadError == nil { await wait(0.1) }
+            await wait(1)
+            _ = try? await dyno.webView.evaluateJavaScript("document.querySelector('fieldset.run')?.scrollIntoView({block: 'start'})")
+        }
     }
 
     private final class Position {
