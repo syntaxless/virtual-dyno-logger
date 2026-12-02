@@ -1,11 +1,12 @@
 import DynoLoggerCore
 import SwiftUI
+import TurboloserKit
 
 struct RecordView: View {
     @EnvironmentObject private var recorder: Recorder
     @EnvironmentObject private var obd: OBDLink
-    @EnvironmentObject private var gps: BLEGPSLink
-    @EnvironmentObject private var goPro: GoProLink
+    @EnvironmentObject private var gps: GPSLink
+    @EnvironmentObject private var goPro: GoProFleet
     @EnvironmentObject private var phoneGPS: PhoneGPS
     @EnvironmentObject private var sessions: SessionStore
     @EnvironmentObject private var dyno: DynoBridge
@@ -68,9 +69,8 @@ struct RecordView: View {
             Panel(title: "Sources") {
                 source("OBD-II", obdText, ok: obd.status == .streaming)
                 source("GPS", gpsText, ok: gps.connected || phoneGPS.latest != nil)
-                source("GoPro", goPro.ready ? (goPro.recording ? "Recording" : "Ready") : "Not connected", ok: goPro.ready,
-                       color: goPro.recording ? Phosphor.err : Phosphor.fg)
-                if goPro.ready {
+                source("GoPro", goProText, ok: !goPro.cameras.isEmpty, color: goPro.recording ? Phosphor.err : Phosphor.fg)
+                if !goPro.cameras.isEmpty {
                     Toggle("Record video with each run", isOn: $useGoPro).toggleStyle(BracketToggleStyle())
                 }
                 source("Baro", baroText, ok: recorder.barometer.pressureKPa != nil)
@@ -128,7 +128,7 @@ struct RecordView: View {
 
     private var speedMPH: Double? {
         if let k = obd.latest[.vehicleSpeed] { return k / 1.609344 }
-        if let s = (gps.latest ?? phoneGPS.latest)?.speed { return s * 2.236936 }
+        if let s = (gps.point ?? phoneGPS.latest)?.speed { return s * 2.236936 }
         return nil
     }
 
@@ -248,6 +248,19 @@ struct RecordView: View {
             }
             return parts.joined(separator: ", ")
         }
+    }
+
+    /// "Recording 2 of 2", "2 paired, record with each run", "None paired".
+    private var goProText: String {
+        let cams = goPro.autoCameras
+        if goPro.cameras.isEmpty { return "None paired (Devices tab)" }
+        if goPro.runOn {
+            if goPro.paused { return "Paused" }
+            let rec = cams.filter { $0.state == .recording }.count
+            let note = cams.first { !$0.note.isEmpty && $0.state != .recording }?.note
+            return "Recording \(rec) of \(cams.count)" + (note.map { ". " + $0 } ?? "")
+        }
+        return cams.isEmpty ? "\(goPro.cameras.count) paired, none set to record" : "\(cams.count) ready, connect when the run starts"
     }
 
     private var gpsText: String {

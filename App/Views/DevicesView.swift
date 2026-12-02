@@ -1,8 +1,10 @@
 import CoreBluetooth
 import SwiftUI
+import TurboloserKit
 
 struct DevicesView: View {
     @EnvironmentObject private var ble: BLEManager
+    @EnvironmentObject private var goPro: GoProFleet
 
     /// What one row shows; in screenshot mode (Demo) the rows are made up, because the Simulator has no Bluetooth.
     private struct Row: Identifiable {
@@ -21,7 +23,7 @@ struct DevicesView: View {
         return ble.devices.values.map { Row(id: $0.id.uuidString, name: $0.name, kind: $0.kind, rssi: $0.rssi, connected: ble.isConnected($0.id), device: $0) }
     }
 
-    private var bluetoothOn: Bool { Demo.isOn || ble.state == .poweredOn }
+    private var bluetoothOn: Bool { Demo.isOn || ble.state == .on }
 
     var body: some View {
         TerminalScreen(path: "logger/devices", status: ble.scanning || Demo.isOn ? "scanning" : nil) {
@@ -42,8 +44,12 @@ struct DevicesView: View {
             if bluetoothOn && all.isEmpty {
                 PromptLine(text: "Looking for devices. Turn on the adapter (start the car), the RaceBox and the GoPro.")
             }
+            if !goPro.cameras.isEmpty { goProPanel }
+            if !goPro.pairNote.isEmpty { PromptLine(text: goPro.pairNote, color: Phosphor.amber) }
             ForEach(DeviceKind.allCases, id: \.self) { kind in
-                let list = all.filter { $0.kind == kind }.sorted { $0.rssi > $1.rssi }
+                let paired = Set(goPro.cameras.map(\.id.uuidString))
+                let list = all.filter { $0.kind == kind && !(kind == .goPro && paired.contains($0.id)) }
+                    .sorted { $0.rssi > $1.rssi }
                 if !list.isEmpty {
                     Panel(title: kind.rawValue) {
                         ForEach(list) { deviceRow($0) }
@@ -54,6 +60,52 @@ struct DevicesView: View {
         }
         .onAppear { ble.startScan() }
         .onDisappear { ble.stopScan() }
+    }
+
+    /// The paired GoPros (any number). They connect when a run starts, so between runs they show as paired, not connected.
+    private var goProPanel: some View {
+        Panel(title: "Your GoPros") {
+            ForEach(goPro.cameras, id: \.id) { c in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(c.label).foregroundStyle(Phosphor.hi)
+                        Spacer()
+                        Text(camState(c)).font(.vtSmall).foregroundStyle(c.state == .recording ? Phosphor.err : c.state == .error ? Phosphor.amber : Phosphor.mut)
+                    }
+                    if !c.note.isEmpty { Text(c.note).font(.vtCaption).foregroundStyle(Phosphor.mut) }
+                    HStack(spacing: 12) {
+                        Toggle("Record with runs", isOn: Binding(get: { c.auto }, set: { goPro.setAuto(c.id, $0) }))
+                            .toggleStyle(BracketToggleStyle())
+                        Spacer()
+                        Button("Test") { goPro.check(c.id, test: true) }.buttonStyle(BracketButtonStyle())
+                            .disabled(Demo.isOn || goPro.runOn)
+                        Button("Forget") { goPro.forget(c.id) }.buttonStyle(BracketButtonStyle(color: Phosphor.mut))
+                            .disabled(Demo.isOn || goPro.runOn)
+                    }
+                }
+                .font(.vtBody)
+            }
+            Toggle("Turn the GoPros off after a run", isOn: Binding(get: { goPro.sleepAfter }, set: { goPro.sleepAfter = $0 }))
+                .toggleStyle(BracketToggleStyle())
+            Text("They connect when a run starts, even with the phone locked, start recording, and start again if one drops out. "
+                 + "Test records about 5 seconds.")
+                .font(.vtCaption).foregroundStyle(Phosphor.mut)
+        }
+    }
+
+    private func camState(_ c: GoProCamera) -> String {
+        var s: String
+        switch c.state {
+        case .idle: s = "Paired"
+        case .connecting: s = "Connecting"
+        case .connected: s = "Connected"
+        case .recording: s = "Recording"
+        case .paused: s = "Paused"
+        case .stopping: s = "Stopping"
+        case .error: s = "Problem"
+        }
+        if let b = c.battery { s += ", \(b)%" }
+        return s
     }
 
     @ViewBuilder
@@ -76,7 +128,7 @@ struct DevicesView: View {
                     Text("[ Use as ]").font(.vtBody).foregroundStyle(Phosphor.fg)
                 }
             default:
-                Button(d.connected ? "Disconnect" : "Connect") {
+                Button(d.connected ? "Disconnect" : d.kind == .goPro ? "Pair" : "Connect") {
                     guard let dev = d.device else { return }
                     d.connected ? ble.disconnect(dev.id) : ble.connect(dev, as: dev.kind)
                 }

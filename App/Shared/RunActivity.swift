@@ -39,49 +39,19 @@ extension RunActivityAttributes {
 }
 
 #if !WIDGET_EXTENSION
-/// App side: one activity at a time, following the recorder.
+import TurboloserKit
+
+/// App side: one activity at a time, following the recorder. The rules (update only on a change and at most every
+/// 10 s, leave it once swiped away, end strays from an earlier launch) are TurboloserKit's, shared with Dragon Drive.
+/// From the background it starts only inside Siri's start (a LiveActivityStartingIntent); otherwise the next call, at
+/// the latest when the app is on screen, tries again.
 @MainActor
 final class LiveRun {
     static let shared = LiveRun()
-    private var activity: Activity<RunActivityAttributes>?
-    private var last: RunActivityAttributes.ContentState?
-    private var lastAt = Date.distantPast
+    private let controller = LiveActivityController<RunActivityAttributes>(minInterval: 10)
 
     func sync(on: Bool, vehicle: String, start: Date, state: RunActivityAttributes.ContentState) {
-        if !on {
-            if let a = activity { Task { await a.end(nil, dismissalPolicy: .immediate) } }
-            activity = nil
-            last = nil
-            endStray()
-            return
-        }
-        if let a = activity {
-            guard a.activityState == .active || a.activityState == .stale else { return }   // swiped away: stays away
-            // iOS budgets updates: send one only when something changed, at most every 10 s.
-            if state != last && Date().timeIntervalSince(lastAt) >= 10 {
-                last = state
-                lastAt = Date()
-                Task { await a.update(ActivityContent(state: state, staleDate: nil)) }
-            }
-            return
-        }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        endStray()
-        // From the background this works only inside Siri's start (a LiveActivityStartingIntent); otherwise the next
-        // call, at the latest when the app is on screen, tries again.
-        if let a = try? Activity.request(attributes: RunActivityAttributes(vehicle: vehicle, start: start),
-                                         content: ActivityContent(state: state, staleDate: nil)) {
-            activity = a
-            last = state
-            lastAt = Date()
-        }
-    }
-
-    /// An activity left from an earlier launch (the app was closed mid-run) is ended.
-    private func endStray() {
-        for a in Activity<RunActivityAttributes>.activities where a.id != activity?.id {
-            Task { await a.end(nil, dismissalPolicy: .immediate) }
-        }
+        controller.sync(on: on, attributes: RunActivityAttributes(vehicle: vehicle, start: start), state: state)
     }
 }
 #endif

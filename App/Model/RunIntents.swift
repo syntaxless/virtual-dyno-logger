@@ -20,21 +20,24 @@ import UIKit
 enum Hands {
     static var app: AppServices { AppServices.shared }
 
-    /// Waits up to `seconds` for each kind of remembered device to come up. Returns what is connected.
-    static func waitForDevices(seconds: Double) async -> (obd: Bool, gps: Bool, goPro: Bool) {
-        let kinds = app.ble.rememberedKinds
-        let wantOBD = kinds.contains(.obd) || kinds.contains(.other)
-        let wantGPS = kinds.contains(.raceBox) || kinds.contains(.nmeaGPS)
-        let wantGoPro = kinds.contains(.goPro)
-        let deadline = Date().addingTimeInterval(seconds)
-        func state() -> (Bool, Bool, Bool) { (app.ble.obd.status == .streaming, app.ble.gps.connected, app.ble.goPro.ready) }
-        while Date() < deadline {
-            let (o, g, c) = state()
-            if (o || !wantOBD) && (g || !wantGPS) && (c || !wantGoPro) { break }
-            try? await Task.sleep(nanoseconds: 250_000_000)
+    /// Waits up to `seconds` for the remembered OBD-II adapter and GPS to come up (TurboloserKit's wait, shared with
+    /// Dragon Drive). The GoPros are not waited for: they connect when the run starts, and one that is off starts
+    /// recording when it is turned on. Returns what is connected, and how many GoPros will record.
+    static func waitForDevices(seconds: Double) async -> (obd: Bool, gps: Bool, goPros: Int) {
+        let ble = app.ble
+        // Bluetooth's state is not known for a moment after a launch in the background.
+        if ble.hasOBD || ble.hasGPS { _ = await ble.central.whenReady(timeout: 3) }
+        // Hold the GPS link off screen too while Siri waits; the run keeps it (or StartRunIntent lets it go).
+        ble.gps.runHold = true
+        _ = await RunHelpers.wait(seconds: seconds) {
+            (ble.obd.status == .streaming || !ble.hasOBD) && (ble.gps.connected || !ble.hasGPS)
         }
-        let (o, g, c) = state()
-        return (o, g, c)
+        return (ble.obd.status == .streaming, ble.gps.connected, ble.goPro.autoCameras.count)
+    }
+
+    /// Siri waited but did not start a run: let the GPS link go again.
+    static func release() {
+        if !app.recorder.isRecording { app.ble.gps.runHold = false }
     }
 
     static func setting(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
@@ -58,14 +61,19 @@ struct StartRunIntent: AppIntent, ForegroundContinuableIntent {
         case .ok:
             break
         case .denied:
-            if !found.obd { return .result(dialog: "Location is off for Dyno Logger and no Bluetooth GPS or OBD-II adapter is connected. Turn Location on in Settings, then try again.") }
+            if !found.obd { Hands.release(); return .result(dialog: "Location is off for Dyno Logger and no Bluetooth GPS or OBD-II adapter is connected. Turn Location on in Settings, then try again.") }
         case .needsForeground:
+            Hands.release()
             throw needsToContinueInForegroundError("I need to open Dyno Logger to start, because its location is set to While Using. Set it to Always on the Profile tab and I can start runs with the phone locked.") {
                 StartRunIntent.go()
             }
         }
         StartRunIntent.go()
-        return .result(dialog: IntentDialog(stringLiteral: StartRunIntent.spoken(found)))
+        // The per-device locked-start rule shared with Dragon Drive: say why a remembered device can't join.
+        let ble = app.ble
+        let off = DeviceStart.check(remembered: ble.hasOBD || ble.hasGPS, access: .current, power: ble.central.power) == .bluetoothOff
+        return .result(dialog: IntentDialog(stringLiteral: (off ? "Bluetooth is off, so your adapter and GPS can't join. " : "")
+                                                + StartRunIntent.spoken(found)))
     }
 
     @MainActor
@@ -76,13 +84,12 @@ struct StartRunIntent: AppIntent, ForegroundContinuableIntent {
     }
 
     @MainActor
-    static func spoken(_ f: (obd: Bool, gps: Bool, goPro: Bool)) -> String {
+    static func spoken(_ f: (obd: Bool, gps: Bool, goPros: Int)) -> String {
         var parts: [String] = []
         if f.obd { parts.append("OBD-II") }
         parts.append(f.gps ? "your GPS" : "the iPhone's GPS")
-        if f.goPro && Hands.setting("useGoPro") { parts.append("your GoPro") }
-        let list = parts.count > 1 ? parts.dropLast().joined(separator: ", ") + " and " + parts.last! : parts[0]
-        return "Recording your run with \(list). Say \"End dyno\" when you're done."
+        if f.goPros > 0 && Hands.setting("useGoPro") { parts.append(f.goPros == 1 ? "your GoPro" : RunHelpers.count(f.goPros, "GoPro", "GoPros")) }
+        return "Recording your run with \(RunHelpers.spokenList(parts)). Say \"End dyno\" when you're done."
     }
 }
 

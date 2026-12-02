@@ -1,12 +1,13 @@
 import CarPlay
 import Combine
 import DynoLoggerCore
+import TurboloserKit
 import UIKit
 
 // The car screen, in Apple's Driving Task category (entitlement com.apple.developer.carplay-driving-task, granted to the
 // developer account on 2026-11-21 for Dragon Drive). One list, like Dragon Drive's:
 //   Run:   Start run, or End run with its time and what is recording (End asks to confirm)
-//   GoPro: Stop filming / Start filming during a run, when a GoPro is connected
+//   GoPro: Pause filming / Resume filming during a run that records with the GoPros (they stay connected)
 //   Last run: the newest run's car and dyno peaks
 // Start runs the same code as Siri's "Start dyno" (RunIntents.swift): it waits a few seconds for the remembered devices.
 // Apple's rules for this category: system templates only (no chart on the car screen), at most two templates deep, and
@@ -78,11 +79,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         run.accessoryType = .none
         out.append(CPListSection(items: [run], header: "Run", sectionIndexTitle: nil))
 
-        if app.ble.goPro.ready && rec.isRecording {
-            let filming = app.ble.goPro.recording
-            let item = CPListItem(text: filming ? "Stop filming" : "Start filming", detailText: app.ble.goPro.name)
+        let goPro = app.ble.goPro
+        if goPro.runOn && rec.isRecording {
+            let paused = goPro.paused
+            let filming = goPro.autoCameras.filter { $0.state == .recording }.count
+            let item = CPListItem(text: paused ? "Resume filming" : "Pause filming",
+                                  detailText: paused ? "The GoPros stay connected" : "\(filming) of \(goPro.autoCameras.count) recording")
             item.handler = { _, done in
-                MainActor.assumeIsolated { AppServices.shared.ble.goPro.setRecording(!filming) }
+                MainActor.assumeIsolated { AppServices.shared.ble.goPro.setPaused(!paused) }
                 done()
             }
             out.append(CPListSection(items: [item], header: "GoPro", sectionIndexTitle: nil))
@@ -103,7 +107,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         var parts: [String] = []
         if ble.obd.status == .streaming { parts.append("OBD-II") }
         parts.append(ble.gps.connected ? ble.gps.name : "iPhone GPS")
-        if ble.goPro.recording { parts.append("GoPro") }
+        if ble.goPro.recording { parts.append("GoPro") } else if ble.goPro.runOn && ble.goPro.paused { parts.append("GoPro paused") }
         return parts.joined(separator: " · ")
     }
 
