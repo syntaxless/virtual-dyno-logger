@@ -11,7 +11,7 @@ struct OBDReading {
 /// An ELM327-compatible BLE adapter. Sends text commands, waits for the ">" prompt, and once set up polls RPM, speed,
 /// pedal and manifold pressure as fast as the car answers (ambient temperature and pressure every couple of seconds).
 @MainActor
-final class OBDLink: NSObject, ObservableObject, PeripheralLink {
+final class OBDLink: NSObject, ObservableObject {
     enum Status: Equatable {
         case disconnected, connecting, initializing, streaming
         case failed(String)
@@ -39,7 +39,7 @@ final class OBDLink: NSObject, ObservableObject, PeripheralLink {
 
     struct Timeout: Error {}
 
-    func attach(_ peripheral: CBPeripheral, kind: DeviceKind) {
+    func attach(_ peripheral: CBPeripheral) {
         detach()
         self.peripheral = peripheral
         name = peripheral.name ?? "OBD-II adapter"

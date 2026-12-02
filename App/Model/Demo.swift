@@ -1,5 +1,6 @@
 import DynoLoggerCore
 import Foundation
+import TurboloserKit
 
 /// Screenshot mode. Bluetooth does not work in the iOS Simulator, so App Store screenshots need made-up devices and
 /// data. Launch with the argument `-demo` (Xcode: Product > Scheme > Edit Scheme > Run > Arguments) and the app shows a
@@ -21,7 +22,6 @@ enum Demo {
     static let devices: [(name: String, kind: DeviceKind, rssi: Int, connected: Bool)] = [
         ("OBDLink CX", .obd, -48, true),
         ("RaceBox Mini S 1234", .raceBox, -55, true),
-        ("GoPro 4821", .goPro, -61, true),
         ("vLinker MC-IOS", .obd, -83, false),
         ("DRAGY-7F21", .dragy, -77, false),
     ]
@@ -29,7 +29,8 @@ enum Demo {
     static func start(ble: BLEManager, recorder: Recorder, sessions: SessionStore) {
         guard isOn, timer == nil else { return }
         seed(sessions)
-        ble.goPro.demoConnect()
+        ble.goPro.simulate(name: "GoPro HERO12 Black")
+        ble.gps.simulate(name: "RaceBox Mini S 1234", kind: .raceBox)
         let t0 = Date()
         let pos = Position()
         timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
@@ -40,8 +41,8 @@ enum Demo {
                 let v = s.kmh / 3.6, heading = 75.0 * .pi / 180
                 pos.lat += v * 0.05 * cos(heading) / 111_320
                 pos.lon += v * 0.05 * sin(heading) / (111_320 * cos(pos.lat * .pi / 180))
-                ble.gps.demoFeed(TrackPoint(time: now, latitude: pos.lat, longitude: pos.lon, altitude: 562, speed: v, course: 75,
-                                            satellites: 21, hdop: 0.6))
+                ble.gps.simulate(GPSFix(time: now, latitude: pos.lat, longitude: pos.lon, altitude: 562, speed: v, course: 75,
+                                        satellites: 21, dop: 0.6), battery: 87)
             }
         }
         if startsRecording {

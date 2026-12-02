@@ -46,7 +46,7 @@ final class Recorder: ObservableObject {
         self.phoneGPS = phoneGPS
         self.sessions = sessions
         ble.obd.onReading = { [weak self] r in self?.take(r) }
-        ble.gps.onPoint = { [weak self] p in self?.takeExternal(p) }
+        ble.gps.onFix = { [weak self] f in MainActor.assumeIsolated { self?.takeExternal(TrackPoint(f)) } }
         phoneGPS.onPoint = { [weak self] p in self?.takePhone(p) }
         if !Demo.isOn { phoneGPS.start() }   // warm up the fix before the first run
         // The lock screen's End button (RunActivity.swift).
@@ -67,7 +67,7 @@ final class Recorder: ObservableObject {
         var parts: [String] = []
         if ble.obd.status == .streaming { parts.append("OBD-II") }
         parts.append(ble.gps.connected ? ble.gps.name : "iPhone GPS")
-        if usedGoPro { parts.append("GoPro") }
+        if usedGoPro { parts.append(ble.goPro.paused ? "GoPro paused" : "GoPro") }
         LiveRun.shared.sync(on: isRecording, vehicle: UserDefaults.standard.string(forKey: "vehicle") ?? "",
                             start: startedAt ?? Date(),
                             state: .init(sources: parts.joined(separator: " · "), step: guide.prompt))
@@ -89,8 +89,10 @@ final class Recorder: ObservableObject {
         weather = nil
         weatherState = .off
         startWeather = fetchWeather && !Demo.isOn ? fetchWeatherHere() : nil
-        usedGoPro = useGoPro && ble.goPro.ready
-        if usedGoPro { ble.goPro.setRecording(true) }
+        // The GPS stays connected for the whole run, also off screen; the GoPros connect now and start recording.
+        ble.gps.runHold = true
+        usedGoPro = useGoPro && !ble.goPro.autoCameras.isEmpty
+        if usedGoPro { Demo.isOn ? ble.goPro.simulateRun(true) : ble.goPro.run(on: true) }
         guide = RunGuide(pulls: [], coasts: [], wantCoasts: guideCoasts)
         guideTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -115,7 +117,8 @@ final class Recorder: ObservableObject {
         barometer.stop()
         guideTask?.cancel()
         updateGuide()
-        if usedGoPro { ble.goPro.setRecording(false) }
+        ble.gps.runHold = false
+        if usedGoPro { Demo.isOn ? ble.goPro.simulateRun(false) : ble.goPro.run(on: false) }
         syncLiveActivity()
         let first = startWeather, last = first == nil ? nil : fetchWeatherHere()
         startWeather = nil
@@ -291,7 +294,7 @@ final class Recorder: ObservableObject {
         return Task { [weak self] in
             var fix: TrackPoint?
             for _ in 0..<40 {
-                fix = self?.ble.gps.latest ?? self?.phoneGPS.latest
+                fix = self?.ble.gps.point ?? self?.phoneGPS.latest
                 if fix != nil { break }
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }

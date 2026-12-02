@@ -8,16 +8,17 @@ settings:
   base:
     # One version for the app and its widget extension (App Store Connect warns when they differ).
     MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "7"
     DEVELOPMENT_TEAM: 2UC3PX4SQS
     CODE_SIGN_STYLE: Automatic
 packages:
   DynoLoggerCore:
     path: Core
-  # The iPhone recording code shared with Dragon Drive (crash-safe run journal, run location, start rule).
+  # The iPhone recording code shared with Dragon Drive (crash-safe run journal, run location, start rule, Bluetooth
+  # central with state restoration, RaceBox/NMEA GPS, GoPros, Siri and Live Activity helpers).
   TurboloserKit:
     url: https://github.com/syntaxless/turboloser-kit
-    branch: main
+    branch: claude/project-thread-74d5tv
 targets:
   DynoLogger:
     type: application

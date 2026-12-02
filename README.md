@@ -11,7 +11,7 @@ the [Virtual Dyno](https://dyno.turboloser.co) reads.
 | The iPhone's own GPS | CoreLocation | about 1 Hz GPS (used when no external GPS is connected) |
 | The iPhone's barometer | CoreMotion (CMAltimeter) | air pressure, and altitude change in steps of about 10 cm for road grade |
 | Open-Meteo weather | HTTPS, at the start and end of a run (a switch on the Record screen) | humidity, wind, air temperature and sea-level pressure where the phone is |
-| GoPro HERO9 or later | Open GoPro BLE | starts and stops video with the run; sets the camera clock to the phone's so the video lines up with the logs |
+| GoPro HERO9 or later (several) | Open GoPro BLE | every paired camera starts and stops video with the run, locked too, and starts again after a drop; sets the camera clock to the phone's so the video lines up with the logs |
 
 Dragy is listed but not supported: its Bluetooth protocol is not public. Export the run from the Dragy app and load its
 CSV into the dyno's GPS box, which already reads Dragy files.
@@ -163,9 +163,11 @@ open DynoLogger.xcodeproj    # run on an iPhone (Bluetooth needs a real device)
 swift test --package-path Core
 ```
 
-`Core/` is a Swift package with everything that does not need an iPhone (file writers, ELM327, NMEA and RaceBox
-decoders, GoPro commands) and its tests. `App/` is the SwiftUI app. The recording code shared with Dragon Drive is the
-TurboloserKit package (public, fetched by Xcode from GitHub).
+`Core/` is a Swift package with everything that does not need an iPhone (file writers, ELM327) and its tests. `App/` is
+the SwiftUI app. The recording code shared with Dragon Drive is the TurboloserKit package (public, fetched by Xcode
+from GitHub): the crash-safe run journal, run location and start rule, and the devices (one Bluetooth central with
+state restoration, the RaceBox/NMEA GPS link, any number of GoPros that start with each run and restart after a drop),
+plus the Siri wait and Live Activity rules. The OBD-II link stays in the app.
 
 `python tools/check_contract.py <path to dragon-drive>` checks the garage sync's fields and units against Dragon Drive's
 ecosystem contract (`contract/` in that repo, which also describes the account and the dyno-run format), and the Core test
