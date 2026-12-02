@@ -135,9 +135,9 @@ struct RecordView: View {
             if recorder.saving {
                 PromptLine(text: "Saving the run (waiting a few seconds for the weather)...", color: Phosphor.amber)
             } else if let saved = recorder.lastSaved, !recorder.isRecording {
-                PromptLine(text: "Saved \(saved.lastPathComponent).", color: Phosphor.amber)
+                PromptLine(text: "Saved \(saved.lastPathComponent).", color: Phosphor.amber).id("dynoResult")
                 if let run = sessions.sessions.first(where: { $0.folder.lastPathComponent == saved.lastPathComponent }) {
-                    DynoResultCard(run: run).id("dynoResult")
+                    DynoResultCard(run: run)
                 }
             }
             dynoFields
