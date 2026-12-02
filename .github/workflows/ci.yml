@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.0
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: syntaxless/dragon-drive
           path: dragon-drive
@@ -39,15 +39,15 @@ jobs:
   dyno-format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: syntaxless/virtual-dyno
           path: virtual-dyno
           fetch-depth: 0
       - name: Bundled dyno and colors match the dyno
         run: python tools/check_drift.py virtual-dyno
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: syntaxless/dragon-drive
           path: dragon-drive
@@ -63,13 +63,11 @@ jobs:
   build:
     # The iOS app itself only builds on a Mac.
     runs-on: macos-15
-    # GitHub sometimes can't find a Mac runner for 15 minutes ("not acquired ... capacity constraints") and cancels the
-    # job, which marked the whole run failed and emailed the owner. The job still shows red in the pull request's
-    # checks when it really fails, but it no longer fails the run (and sends no failed-run email) on its own.
-    continue-on-error: true
+    # When GitHub can't find a Mac runner within about 15 minutes it cancels the job; mac-retry.yml then re-runs it.
+    # A real build failure fails the run.
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Generate Xcode project
         run: brew install xcodegen && xcodegen
       - name: Build app (simulator, unsigned)
@@ -82,13 +80,13 @@ jobs:
     runs-on: macos-15
     if: github.event_name == 'workflow_dispatch' && inputs.screenshots
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: brew install xcodegen
       - name: Screenshots (iPhone 16 Pro Max, 6.9")
         run: tools/screenshots.sh
       - name: Screenshots (iPhone 11 Pro Max, 6.5")
         run: DEVICE="iPhone 11 Pro Max" tools/screenshots.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
