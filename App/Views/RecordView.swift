@@ -1,5 +1,6 @@
 import DynoLoggerCore
 import SwiftUI
+import TurboloserKit
 
 struct RecordView: View {
     @EnvironmentObject private var recorder: Recorder
