@@ -26,6 +26,19 @@ struct RecordView: View {
     @AppStorage(RecordView.fuelGradeKey) private var fuelGrade = ""
 
     var body: some View {
+        ScrollViewReader { proxy in screen
+            // Screenshot mode's result shot (Demo, -demoResult): bring the card to the top of the screen.
+            .onChange(of: recorder.lastSaved, initial: true) {
+                guard Demo.showsResult else { return }
+                Task {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    withAnimation { proxy.scrollTo("dynoResult", anchor: .top) }
+                }
+            }
+        }
+    }
+
+    private var screen: some View {
         TerminalScreen(path: "logger",
                        status: recorder.isRecording ? "● REC" : "idle",
                        statusColor: recorder.isRecording ? Color(hex: 0x8A1A10) : Phosphor.ink) {
@@ -122,7 +135,7 @@ struct RecordView: View {
             if recorder.saving {
                 PromptLine(text: "Saving the run (waiting a few seconds for the weather)...", color: Phosphor.amber)
             } else if let saved = recorder.lastSaved, !recorder.isRecording {
-                PromptLine(text: "Saved \(saved.lastPathComponent).", color: Phosphor.amber)
+                PromptLine(text: "Saved \(saved.lastPathComponent).", color: Phosphor.amber).id("dynoResult")
                 if let run = sessions.sessions.first(where: { $0.folder.lastPathComponent == saved.lastPathComponent }) {
                     DynoResultCard(run: run)
                 }

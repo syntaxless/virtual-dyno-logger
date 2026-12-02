@@ -39,8 +39,8 @@ archive), SKU anything, e.g. `virtualdynologger`.
 | Field | Value |
 | --- | --- |
 | Name | Virtual Dyno Logger |
-| Subtitle (30 max) | Log OBD + GPS for Virtual Dyno |
-| Promotional text | Record a dyno pull from your OBD-II adapter, RaceBox and GoPro at once, then load the files straight into the free Virtual Dyno for horsepower and torque curves. |
+| Subtitle (30 max) | Log OBD + GPS, see HP & torque |
+| Promotional text | New in 1.2: the Virtual Dyno is built in. Finish a run and see HP and torque for every pull, start runs from CarPlay or Siri, and keep your garage in sync. |
 | Category | Utilities (secondary: Navigation, or none) |
 | Age rating | 4+ (answer "None" to everything) |
 | Price | Free |
@@ -50,25 +50,39 @@ archive), SKU anything, e.g. `virtualdynologger`.
 | Copyright | 2026 followed by your name or business name |
 
 Keywords (100 characters, comma separated, no spaces needed):
-`dyno,obd2,obd,elm327,racebox,horsepower,torque,gps,logger,gopro,accessport,datalog,track,car,tuning`
+`dyno,obd2,obd,elm327,racebox,horsepower,torque,gps,logger,gopro,accessport,datalog,carplay,tuning,hp`
 
-Description (draft):
+Description (1.2):
 
-> Virtual Dyno Logger records a dyno run from your car and saves the files the free Virtual Dyno
-> (dyno.turboloser.co) turns into horsepower and torque curves.
+> Virtual Dyno Logger records a dyno pull from your car and works out horsepower and torque on your iPhone, with the Virtual Dyno (dyno.turboloser.co) built in.
 >
-> Connect a Bluetooth OBD-II adapter, a GPS (a RaceBox, any Bluetooth NMEA receiver, or the iPhone's own) and
-> optionally a GoPro, then press Start Run. The app logs engine speed, vehicle speed, accelerator pedal, boost,
-> barometric pressure and air temperature, records a GPS track with speed, and starts and stops the GoPro with the run
-> so the video lines up with the data.
+> Connect a Bluetooth OBD-II adapter, a GPS (a RaceBox, any Bluetooth NMEA receiver, or the iPhone's own) and, if you like, one or more GoPros, then press Start Run. The app logs engine speed, vehicle speed, accelerator pedal, boost, barometric pressure, air temperature and fuel level, records a GPS track with speed and barometric altitude, and starts and stops every GoPro with the run so the video lines up with the data.
 >
-> Each run is saved as a Cobb Accessport-style CSV and a GPX track, ready for the Virtual Dyno's two upload boxes and
-> visible in the Files app.
+> DYNO RESULTS RIGHT AWAY
+> When a run stops, the built-in dyno finds every pull in it and shows the peak horsepower, torque, wheel horsepower and boost of each, with where each input came from: the log, GPS, weather, a coast-down, your garage or your own typing. The Dyno tab shows the full chart, works with no signal, and can share a chart card and a link anyone can open.
+>
+> GUIDED RUN
+> Follow the on-screen steps for two coast-downs and a pull. The app checks each step as you drive and says what to fix, so the dyno can measure drag and rolling resistance instead of guessing.
+>
+> YOUR GARAGE
+> Keep each car's weight, drag, drivetrain loss, fuel tank, tire size and gearing, plus a photo. The current car names every run and fills the dyno's car fields.
+>
+> CARPLAY AND SIRI
+> Start a run and see the last result from CarPlay. Or say "Start dyno" and "End dyno" (or "Start Dyno logging" and "Stop Dyno logging") hands-free.
+>
+> OPTIONAL DRAGON DRIVE ACCOUNT
+> Sign in with a Dragon Drive account to keep the same garage in the app, Dragon Drive and the Virtual Dyno website, post a dyno chart to your Dragon Drive feed, or add a run to Dragon Drive as a private drive. Everything else works without an account.
+>
+> FILES THAT GO ANYWHERE
+> Each run is also saved as a Cobb Accessport-style CSV and a GPX track, visible in the Files app, ready for the Virtual Dyno website and for video overlays. You can attach a real Accessport log to a run, and the app lines up the two clocks.
 >
 > - Works with ELM327 Bluetooth LE adapters such as OBDLink CX and MX+, Vgate iCar Pro, vLinker and Veepeak
 > - 25 Hz GPS from a RaceBox Mini, Mini S or Micro
 > - GoPro HERO9 and later
-> - No ads, no tracking: your runs stay on your iPhone until you share them or post one to Dragon Drive
+> - Weather for each run from Open-Meteo (optional), using a location rounded to about 1 km
+> - No ads, no tracking: your runs stay on your iPhone unless you share them or add them to Dragon Drive
+>
+> Dragy GPS units cannot connect directly (their Bluetooth protocol is not public), but a Dragy CSV export loads into the Virtual Dyno website.
 >
 > Only use the app where it is legal and safe: on a closed course or a dyno. Set it up before you drive.
 
@@ -106,38 +120,40 @@ ever sold or carries ads, take an Open-Meteo API subscription or move the lookup
 
 ## Notes for App Review
 
-Paste into App Review Information > Notes. No sign-in is needed.
+Paste into App Review Information > Notes, and put the Dragon Drive demo account (the one with a password) in the Sign-In Information fields.
 
-> This app records data from Bluetooth car accessories (an ELM327 OBD-II adapter, a RaceBox GPS, a GoPro) during a
-> driving run and saves it as CSV and GPX files for the web tool at https://dyno.turboloser.co.
+> This app records data from Bluetooth car accessories (an ELM327 OBD-II adapter, a RaceBox GPS, GoPro cameras) during a driving run, saves it as CSV and GPX files, and works out horsepower and torque with a bundled copy of the web tool at https://dyno.turboloser.co (the Dyno tab, which works offline).
 >
-> Background modes: "location" keeps the GPS track recording when the screen locks during a run (the blue location
-> indicator shows), and "bluetooth-central" keeps the OBD-II and GPS connections streaming. Recording only happens
-> between Start Run and Stop Run. Location permission is "While Using the App" only.
+> No sign-in is needed for any recording or dyno feature. Without the hardware, the Record screen uses the iPhone's own GPS, and a run can be recorded and saved with GPS only.
 >
-> Without the hardware, the Record screen still shows the iPhone's own GPS, and a run can be recorded and saved with
-> GPS only. A video of the app working with an OBD-II adapter is attached.
+> Optional sign-in: the account is a Dragon Drive account (our separate app and website, same developer). It is used only to sync the car garage, post a dyno chart to the user's Dragon Drive feed, and add a run to Dragon Drive as a private drive. The logger has no feed, comments or other community features of its own; reporting, blocking, moderation and account deletion (Dragon Drive, You tab, Account, Delete account) are handled in Dragon Drive. To sign in for review: Profile tab, Dragon Drive, "Use a password instead", then the demo account in Sign-In Information.
+>
+> Background modes: "location" keeps the GPS track recording when the screen locks during a run (the blue location indicator shows), and "bluetooth-central" keeps the OBD-II and GPS connections streaming. Recording only happens between Start Run and Stop Run. CarPlay (Driving Task) offers Start run and the last run's result. Siri: "Start Dyno logging" / "Stop Dyno logging".
+>
+> A video of the app working with an OBD-II adapter is attached.
 
 Reviewers often ask for a video of the app working with real hardware when Bluetooth accessories are needed. A short
 screen recording of a real run with the adapter connected (from Control Center > Screen Recording) avoids a round trip.
 
 ## Screenshots
 
-App Store Connect needs one set at 6.9" (1320x2868, iPhone 16 Pro Max); it scales those for smaller iPhones. On a Mac:
+The app is iPhone only, so App Store Connect needs one set at 6.9" (1320x2868, iPhone 16 Pro Max) and scales it for
+smaller iPhones; a 6.5" set (1242x2688, iPhone 11 Pro Max) is optional. On a Mac:
 
 ```
 tools/screenshots.sh
+DEVICE="iPhone 11 Pro Max" tools/screenshots.sh
 ```
 
-It writes `screenshots/iPhone_16_Pro_Max/` with the app in screenshot mode (made-up devices and a simulated pull, since
-the Simulator has no Bluetooth), a 9:41 status bar and full battery. CI runs the same script and keeps the images as the
-`screenshots` artifact of each run. Suggested order for the listing:
+It writes `screenshots/<device>/` with the app in screenshot mode (made-up devices and a simulated pull, since the
+Simulator has no Bluetooth, and three made-up runs worked out by the bundled dyno), a 9:41 status bar and full battery.
+CI takes both sets when run by hand (Actions, CI, Run workflow, tick screenshots) and keeps them as the `screenshots`
+artifact. Suggested order for the listing:
 
 1. `1_record_live`: recording mid-pull, big RPM, MPH and boost numbers. The strongest one; use it first.
-2. `2_runs`: the saved runs.
-3. `3_devices`: OBD-II adapter, RaceBox and GoPro connected.
-4. `4_record_idle`: the record screen before a run.
-5. `5_profile`: optional (the garage, settings and About).
-
-A run's detail screen (files and Share buttons) is a good sixth: run the app with `-demo`, open a run and press
-Cmd+S in the Simulator.
+2. `2_dyno`: the Dyno tab's power and torque chart for a run.
+3. `3_result`: the Dyno Result card after a run, with each pull's numbers.
+4. `4_runs`: the saved runs with their peaks.
+5. `5_devices`: OBD-II adapter, RaceBox and GoPro connected.
+6. `6_record_idle`: the record screen before a run.
+7. `7_profile`: optional (the garage, settings and About).
