@@ -150,7 +150,7 @@ struct HandsFreePanel: View {
         Panel(title: "Hands-free (Siri)") {
             (Text("Say ").foregroundColor(Phosphor.mut) + Text("\"Start dyno\"").foregroundColor(Phosphor.hi)
              + Text(" to start a run and ").foregroundColor(Phosphor.mut) + Text("\"End dyno\"").foregroundColor(Phosphor.hi)
-             + Text(" to save it. Siri uses the devices from the Devices tab that are in range, and starts your GoPros.")
+             + Text(" to save it (or \"Start Dyno logging\" and \"Stop Dyno logging\"). Siri uses the devices from the Devices tab that are in range, and starts your GoPros.")
                 .foregroundColor(Phosphor.mut))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(always ? "[ OK ]" : "[ -- ]").foregroundStyle(always ? Phosphor.fg : Phosphor.dim)

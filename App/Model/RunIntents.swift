@@ -8,6 +8,10 @@ import UIKit
 // Info.plist), so every \(.applicationName) phrase works with "Dyno" as well as "Dyno Logger". Like Dragon Drive's
 // DriveIntents.swift, they need no setup and no entitlement: App Shortcuts show up in Siri and Shortcuts once the app is
 // installed. Keep "drive", "route" and "trip" out of the phrases: said while driving, Siri may hand those to Apple Maps.
+// "Start a pull" and "End pull" (the owner's request, 2026-12-02) are the same start and end: one recording is one route,
+// and the dyno finds the pulls inside it, so a "pull" phrase starts and stops the whole recording. iOS requires the app's
+// name in every App Shortcut phrase, so they are said as "Start a Dyno pull" or "Dyno end pull"; the bare words work only
+// as a personal shortcut named that way in the Shortcuts app. "Start Dyno logging" and "Stop Dyno logging" (same day) too.
 //
 // The recorder is native, so these run without opening the app (openAppWhenRun false), and on a locked phone with no Face
 // ID (authenticationPolicy alwaysAllowed) when Settings, Siri, Allow Siri When Locked is on. A start uses the devices the
@@ -141,6 +145,12 @@ struct RunShortcuts: AppShortcutsProvider {
             "\(.applicationName) start recording",
             "Begin \(.applicationName)",
             "\(.applicationName) go",
+            "Start a pull with \(.applicationName)",
+            "Start a pull in \(.applicationName)",
+            "\(.applicationName) start a pull",
+            "Start a \(.applicationName) pull",
+            "Start \(.applicationName) logging",
+            "\(.applicationName) start logging",
         ], shortTitle: "Start dyno", systemImageName: "record.circle")
         AppShortcut(intent: EndRunIntent(), phrases: [
             "End \(.applicationName)",
@@ -153,6 +163,13 @@ struct RunShortcuts: AppShortcutsProvider {
             "\(.applicationName) done",
             "Done with \(.applicationName)",
             "\(.applicationName) stop recording",
+            "End pull with \(.applicationName)",
+            "End the pull in \(.applicationName)",
+            "\(.applicationName) end pull",
+            "End \(.applicationName) pull",
+            "Stop logging with \(.applicationName)",
+            "Stop \(.applicationName) logging",
+            "\(.applicationName) stop logging",
         ], shortTitle: "End dyno", systemImageName: "stop.circle")
     }
 }
