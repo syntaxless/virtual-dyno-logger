@@ -85,7 +85,8 @@ Press Start Run and follow **Guided Run**:
 3. Pull: in one gear, floor it from about 2,500 RPM to redline.
 
 Each step is checked as you drive with the same rules the dyno uses (`RunCheck` in Core is a port of its
-`findCoasts()`): a coast in gear, one cut short by the brakes, a pull that changed gear, and two coasts that are not
+`findCoasts()`; CI checks the two agree on one shared run, `tools/data/runcheck.sample.json`, with
+`tools/check_runcheck.py` on the dyno side and `RunCheckDynoTests` on the Swift side): a coast in gear, one cut short by the brakes, a pull that changed gear, and two coasts that are not
 opposite ways on the same stretch are each called out with what to fix. The coasts can be switched off for a plain
 pull.
 
@@ -169,7 +170,7 @@ swift test --package-path Core
 
 `Core/` is a Swift package with everything that does not need an iPhone (file writers, ELM327) and its tests. `App/` is
 the SwiftUI app. The recording code shared with Dragon Drive is the TurboloserKit package (public, fetched by Xcode
-from GitHub): the crash-safe run journal, run location and start rule, and the devices (one Bluetooth central with
+from GitHub at the commit `project.yml` pins; move that `revision` forward to take a kit change): the crash-safe run journal, run location and start rule, and the devices (one Bluetooth central with
 state restoration, the RaceBox/NMEA GPS link, any number of GoPros that start with each run and restart after a drop),
 plus the Siri wait and Live Activity rules. The OBD-II link stays in the app.
 
