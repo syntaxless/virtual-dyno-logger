@@ -207,6 +207,36 @@ final class DragonDrive: ObservableObject {
                             headers: ["Content-Type": "application/json"])
     }
 
+    // MARK: Runs as drives
+
+    enum AddResult: String { case ok, exists, deleted, none }
+
+    /// Adds a run to the account's Dragon Drive drives (dragon-drive supabase/drive-add.sql), stored private. Sending the
+    /// same run again does nothing; a run deleted in Dragon Drive is not added back.
+    func addDrive(_ drive: [String: Any]) async throws -> AddResult {
+        guard let token = try await accessToken() else { throw DriveError(message: "Sign in to Dragon Drive on the Profile tab first.") }
+        let (data, response) = try await request("rest/v1/rpc/drive_add", body: ["d": drive], token: token)
+        guard ok(response) else {
+            let m = Self.message(data) ?? ""
+            if m.contains("drive_add") || (response as? HTTPURLResponse)?.statusCode == 404 {
+                throw DriveError(message: "Dragon Drive isn't ready for runs yet (its drive-add.sql hasn't been run).")
+            }
+            throw DriveError(message: m.isEmpty ? "Dragon Drive didn't take the run. Try again." : m)
+        }
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\" \n"))
+        return AddResult(rawValue: text) ?? .ok
+    }
+
+    /// For each drive id: "have", "deleted" or "missing" in the account's Dragon Drive data.
+    func driveStatus(_ ids: [String]) async throws -> [String: String] {
+        guard !ids.isEmpty, let token = try await accessToken() else { return [:] }
+        let (data, response) = try await request("rest/v1/rpc/drive_status", body: ["ids": ids], token: token)
+        guard ok(response), let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [:] }
+        var out: [String: String] = [:]
+        for r in rows { if let i = r["id"] as? String, let s = r["status"] as? String { out[i] = s } }
+        return out
+    }
+
     // MARK: Plumbing
 
     private func send(_ path: String, method: String, token: String, body: Data? = nil,

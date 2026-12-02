@@ -40,6 +40,27 @@ final class SessionStore: ObservableObject {
                                  track: files.first { $0.pathExtension == "gpx" })
         }
         .sorted { ($0.summary?.start ?? .distantPast) > ($1.summary?.start ?? .distantPast) }
+        workOutDrives()
+    }
+
+    /// Folders already worked out (or tried) this launch, so a track with no usable points is not read again.
+    private var drivesTried: Set<String> = []
+
+    /// Runs saved before drive stats existed get them from their GPX file, in the background, once.
+    private func workOutDrives() {
+        let todo = sessions.filter { $0.summary != nil && $0.summary?.drive == nil && $0.track != nil && !drivesTried.contains($0.name) }
+        guard !todo.isEmpty else { return }
+        for s in todo { drivesTried.insert(s.name) }
+        Task {
+            var changed = false
+            for s in todo {
+                let f = await Task.detached { RunDrive.figures(RunDrive.track(s)) }.value
+                guard let f else { continue }
+                try? SessionFiles.updateSummary(in: s.folder) { $0.drive = f }
+                changed = true
+            }
+            if changed { reload() }
+        }
     }
 
     func delete(_ s: StoredSession) {

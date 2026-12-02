@@ -72,6 +72,34 @@ public enum GPX {
         return out
     }
 
+    /// Reads the points back from a GPX file this app (or another app) wrote: time, position, `<ele>` and `<speed>`
+    /// (m/s). Points with no time or position are skipped. Used for the drive stats of runs saved before they existed.
+    public static func points(_ text: String) -> [TrackPoint] {
+        var out: [TrackPoint] = []
+        let plain = ISO8601DateFormatter()
+        for chunk in text.components(separatedBy: "<trkpt").dropFirst() {
+            guard let head = chunk.split(separator: ">", maxSplits: 1).first,
+                  let lat = attribute(String(head), "lat"), let lon = attribute(String(head), "lon"),
+                  let t = tag(chunk, "time"), let d = iso.date(from: t) ?? plain.date(from: t) else { continue }
+            out.append(TrackPoint(time: d, latitude: lat, longitude: lon, altitude: tag(chunk, "ele").flatMap(Double.init),
+                                  speed: tag(chunk, "speed").flatMap(Double.init).flatMap { $0 >= 0 ? $0 : nil },
+                                  course: tag(chunk, "course").flatMap(Double.init)))
+        }
+        return out
+    }
+
+    private static func tag(_ s: String, _ name: String) -> String? {
+        guard let r = s.range(of: "<" + name + ">"), let e = s.range(of: "</" + name + ">", range: r.upperBound..<s.endIndex) else { return nil }
+        return String(s[r.upperBound..<e.lowerBound]).trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func attribute(_ s: String, _ name: String) -> Double? {
+        guard let r = s.range(of: " " + name + "=\"") else { return nil }
+        let rest = s[r.upperBound...]
+        guard let e = rest.firstIndex(of: "\"") else { return nil }
+        return Double(rest[..<e])
+    }
+
     /// ISO 8601 in UTC with milliseconds, e.g. 2026-10-10T17:05:03.125Z (a 25 Hz track needs the fraction).
     public static func timestamp(_ d: Date) -> String {
         iso.string(from: d)

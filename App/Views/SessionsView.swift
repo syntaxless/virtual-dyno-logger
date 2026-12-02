@@ -44,6 +44,7 @@ struct SessionsView: View {
         guard let m = s.summary else { return "" }
         let secs = Int(m.end.timeIntervalSince(m.start))
         return "\(secs / 60):\(String(format: "%02d", secs % 60)) · \(m.engineRows) OBD rows · \(m.trackPoints) GPS points"
+            + (m.drive.flatMap { $0.distance >= 16 ? " · " + $0.distanceText : nil } ?? "")
             + (m.goProRecorded ? " · video" : "") + (m.dyno.map { " · " + $0.short } ?? "")
     }
 }
@@ -69,6 +70,8 @@ struct SessionDetail: View {
     @State private var importing = false
     @State private var attachMessage: String?
     @State private var attachFailed = false
+    @ObservedObject private var dd = DragonDrive.shared
+    @ObservedObject private var toDD = RunDriveSync.shared
     let session: StoredSession
 
     private var current: StoredSession { store.sessions.first { $0.id == session.id } ?? session }
@@ -127,6 +130,23 @@ struct SessionDetail: View {
                 }
             }
 
+            if let d = current.summary?.drive, d.distance >= 16 {
+                Panel(title: "Drive") {
+                    detail("Distance", d.distanceText)
+                    detail("Top speed", String(format: "%.0f MPH", d.topSpeed / 0.44704))
+                    if let t = d.zeroTo60 { detail("0-60 MPH", String(format: "%.1f s", t)) }
+                    if let t = d.sixtyTo130 { detail("60-130 MPH", String(format: "%.1f s", t)) }
+                    if let t = d.eighth { detail("1/8 mile", String(format: "%.1f s", t)) }
+                    if let t = d.quarter {
+                        detail("1/4 mile", String(format: "%.1f s", t) + (d.quarterTrap.map { String(format: " @ %.0f MPH", $0 / 0.44704) } ?? ""))
+                    }
+                    Text("Timed from a stop with no rollout, found anywhere in the run, the same way Dragon Drive times a drive. "
+                         + "Phone GPS gives estimates; a RaceBox gives accurate times.")
+                        .font(.vtCaption).foregroundStyle(Phosphor.mut)
+                    dragonDriveRow
+                }
+            }
+
             if let f = current.summary?.dynoFields, !f.isEmpty {
                 Panel(title: "Where the Dyno's Numbers Came From") {
                     DynoFieldList(fields: f)
@@ -144,6 +164,25 @@ struct SessionDetail: View {
         } message: {
             Text("Its log, GPS track and details are removed from this iPhone.")
         }
+    }
+
+    /// Add this run's route to Dragon Drive (private), or say it is there.
+    @ViewBuilder private var dragonDriveRow: some View {
+        switch current.summary?.dragonDrive {
+        case "sent":
+            PromptLine(text: "In Dragon Drive as a private drive, with its route on the Routes map.", color: Phosphor.fg)
+        case "deleted":
+            PromptLine(text: "Deleted in Dragon Drive, so it isn't sent again.", color: Phosphor.mut)
+        default:
+            if dd.signedIn, current.track != nil {
+                Button(toDD.busy ? "Adding..." : "Add to Dragon Drive") { Task { await toDD.add([current]) } }
+                    .buttonStyle(BracketButtonStyle())
+                    .disabled(toDD.busy)
+                Text("Puts this run's route and numbers in your Dragon Drive drives, private until you share it there.")
+                    .font(.vtCaption).foregroundStyle(Phosphor.mut)
+            }
+        }
+        if let s = toDD.status { PromptLine(text: s, color: toDD.failed ? Phosphor.err : Phosphor.amber) }
     }
 
     private func lineUp(_ a: SessionSummary.AttachedLog) -> String {

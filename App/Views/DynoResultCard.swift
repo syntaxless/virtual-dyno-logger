@@ -36,6 +36,9 @@ struct DynoResultCard: View {
                 PromptLine(text: "No full-throttle pull found. Floor it in one gear from about 2,500 RPM to redline, "
                            + "on a flat, straight road.", color: Phosphor.err)
             }
+            if let d = run.summary?.drive, d.distance >= 16 {
+                PromptLine(text: d.distanceText + (d.runsText.isEmpty ? "" : " · " + d.runsText), color: Phosphor.cyan)
+            }
             if !fields.isEmpty { DynoFieldList(fields: fields) }
             if let c = coast { PromptLine(text: c, color: Phosphor.amber) }
             HStack(spacing: 12) {

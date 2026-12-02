@@ -108,6 +108,17 @@ final class Recorder: ObservableObject {
         syncLiveActivity()
     }
 
+    /// Distance so far in this run, metres, along the GPS track being recorded (for the car screen).
+    var distanceSoFar: Double {
+        let t = externalTrack.isEmpty ? phoneTrack : externalTrack
+        guard t.count > 1 else { return 0 }
+        var m = 0.0
+        for i in 1..<t.count {
+            m += DriveStats.distance(t[i - 1].latitude, t[i - 1].longitude, t[i].latitude, t[i].longitude)
+        }
+        return m
+    }
+
     func stop() {
         guard isRecording, let start = startedAt else { return }
         isRecording = false
@@ -144,7 +155,10 @@ final class Recorder: ObservableObject {
             do {
                 let final = summary
                 let url = try await Task.detached {
-                    try SessionFiles.write(to: root, summary: final, engine: engine, track: track)
+                    // Distance, speeds and the timed runs found in the run (the same numbers as Dragon Drive's).
+                    var withDrive = final
+                    withDrive.drive = RunDrive.figures(track)
+                    return try SessionFiles.write(to: root, summary: withDrive, engine: engine, track: track)
                 }.value
                 lastSaved = url
                 // Saved: the journal is no longer needed, unless a new run has started in it since.
