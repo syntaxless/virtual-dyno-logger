@@ -58,7 +58,7 @@ final class DynoBridge: NSObject, ObservableObject {
             run["gpxName"] = gpx.lastPathComponent
         }
         var car: [String: Double] = [:]
-        if let name = session.summary?.vehicle {
+        if let name = session.summary.map({ Garage.current($0.vehicle) }) {
             // Today's garage preset for the car, with the weight and drag the run was recorded with on top.
             car = VehicleProfiles.profile(for: name)?.dynoFields ?? [:]
             car.merge(session.summary?.vehicleProfile?.dynoFields ?? [:]) { _, recorded in recorded }
@@ -95,8 +95,9 @@ final class DynoBridge: NSObject, ObservableObject {
     /// and the car they would go to. Nil when there is nothing to save.
     var measuredForCar: (car: String, profile: VehicleProfile, changed: [DynoField])? {
         guard let folder = runFolder, !fields.isEmpty,
-              let car = AppServices.shared.sessions.sessions.first(where: { $0.folder.lastPathComponent == folder.lastPathComponent })?
-                  .summary?.vehicle, !car.isEmpty else { return nil }
+              let recorded = AppServices.shared.sessions.sessions.first(where: { $0.folder.lastPathComponent == folder.lastPathComponent })?
+                  .summary?.vehicle, !recorded.isEmpty else { return nil }
+        let car = Garage.current(recorded)   // the car's name today, if another app renamed it since
         let r = (VehicleProfiles.profile(for: car) ?? VehicleProfile()).updated(with: fields)
         return r.changed.isEmpty ? nil : (car, r.profile, r.changed)
     }
@@ -182,7 +183,7 @@ final class DynoBridge: NSObject, ObservableObject {
         let session = runFolder.flatMap { f in AppServices.shared.sessions.sessions.first { $0.folder.lastPathComponent == f.lastPathComponent } }
         let car = session?.summary?.vehicle ?? ""
         let card = ShareCard(car: car, date: session?.summary?.start, axis: curve["u"] as? String ?? "RPM", points: points,
-                             peaks: peaks, photo: CarPhotos.image(for: car))
+                             peaks: peaks, photo: CarPhotos.image(for: Garage.current(car)))
         var items: [Any] = []
         if let image = card.image() { items.append(image) }
         if let link = (m["link"] as? String).flatMap(URL.init(string:)) { items.append(link) }

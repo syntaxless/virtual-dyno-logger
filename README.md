@@ -123,7 +123,10 @@ loses to an edit made since), sends newer car photos to Dragon Drive's private p
 (`veh:<name>`), and writes the garage back with Dragon Drive's `garage_put` (`supabase/garage-sync.sql`, a
 compare-and-set that never touches drives). Dragon Drive stores the fields in metric (`curbKg loadKg tankL cd areaM2 crr
 lossPct pedPct rpmPerMph`). It syncs on sign-in, when the app comes to the front, on the Profile tab and two seconds after
-an edit, and never while a run records. Cars made here start private on the Dragon Drive profile.
+an edit, and never while a run records. Cars made here start private on the Dragon Drive profile. Cars are matched by Dragon Drive's
+fixed car key (`garage[name].key`, kept per car in `Garage.carKey`), and by name only when one side has no key yet, so a
+car renamed in Dragon Drive is renamed here too, with its details and photo; runs recorded under the old name still find
+it (`Garage.current`).
 
 **The run's result, right away** (1.2 build 6): the app loads the page in app mode (`window.dynoAppMode`, set before the
 page runs), so the Dyno tab shows only the results, the chart and Car & Conditions: no banner, upload boxes, How It Works
