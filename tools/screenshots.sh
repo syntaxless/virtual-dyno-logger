@@ -41,7 +41,13 @@ xcrun simctl install "$UDID" "$APP"
 shot() {   # shot <file name> <seconds to wait> <launch arguments...>
   local name=$1 wait=$2; shift 2
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -demo "$@" >/dev/null
+  # A freshly booted simulator's SpringBoard can refuse the first launches ("denied by service delegate"): try again.
+  local try
+  for try in 1 2 3 4 5 6; do
+    xcrun simctl launch "$UDID" "$BUNDLE" -demo "$@" >/dev/null && break
+    [ "$try" = 6 ] && return 1
+    sleep 10
+  done
   sleep "$wait"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" >/dev/null
   echo "$OUT/$name.png"
