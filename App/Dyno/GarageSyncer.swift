@@ -93,30 +93,33 @@ final class GarageSyncer: ObservableObject {
             let entry = remote.garage[name] as? [String: Any] ?? [:]
             var dyno: [String: Double] = [:]
             for (k, v) in entry["dyno"] as? [String: Any] ?? [:] { if let n = v as? NSNumber { dyno[k] = n.doubleValue } }
-            return GarageCar(name: name, profile: GarageSync.profile(dyno), photoAt: (entry["photoAt"] as? NSNumber)?.doubleValue)
+            return GarageCar(name: name, profile: GarageSync.profile(dyno), photoAt: (entry["photoAt"] as? NSNumber)?.doubleValue,
+                             key: entry["key"] as? String)
         }
         let local = localCars()
         let base = UserDefaults.standard.string(forKey: Self.baseUserKey) == user ? storedBase() : nil
         var merged = GarageSync.merge(base: base, local: local, remote: remoteCars,
                                       localEditedAt: UserDefaults.standard.double(forKey: Self.editedKey), remoteEditedAt: remote.at)
-        func find(_ list: [GarageCar], _ name: String) -> GarageCar? { list.first { GarageSync.key($0.name) == GarageSync.key(name) } }
+        // The same car here and in the account: by its fixed key, else by name.
+        let ml = GarageSync.pairs(merged, local), mr = GarageSync.pairs(merged, remoteCars)
 
         // Photos newer here go up first, so Dragon Drive never points at a photo that isn't there yet. One that fails
         // to go up keeps the account's time there and is left alone here, so it counts as still changed next time.
         var unsent = Set<String>()
         for i in merged.indices {
             let m = merged[i]
-            guard let t = m.photoAt, let l = find(local, m.name), l.photoAt == t, find(remoteCars, m.name)?.photoAt != t else { continue }
+            let r = mr[i].map { remoteCars[$0] }
+            guard let t = m.photoAt, let l = ml[i].map({ local[$0] }), l.photoAt == t, r?.photoAt != t else { continue }
             var sent = false
             if let jpeg = CarPhotos.data(for: l.name) { sent = (try? await dd.uploadCover(m.name, jpeg: jpeg)) ?? false }
             if !sent {
-                merged[i].photoAt = find(remoteCars, m.name)?.photoAt
+                merged[i].photoAt = r?.photoAt
                 unsent.insert(GarageSync.key(m.name))
             }
         }
 
         // Write the garage back when it differs from the account's (Dragon Drive's unnamed first car aside).
-        let shown = remoteCars.filter { $0.name != GarageSync.placeholder || find(merged, $0.name) != nil }
+        let shown = remoteCars.enumerated().filter { j, r in r.name != GarageSync.placeholder || mr.values.contains(j) }.map(\.element)
         if !GarageSync.sameGarage(merged, shown) {
             let names = GarageSync.dragonDriveNames(merged: merged, remote: remote.vehicles)
             var garage = remote.garage
@@ -124,8 +127,12 @@ final class GarageSyncer: ObservableObject {
                 garage.removeValue(forKey: name)
                 await dd.deleteCover(name)
             }
-            for m in merged {
-                var entry = remote.garage[m.name] as? [String: Any] ?? ["priv": true, "key": Self.newKey()]
+            for i in merged.indices {
+                // A car new to the account gets a fixed key (one made here keeps the key it may already have).
+                var entry = remote.garage[merged[i].name] as? [String: Any] ?? ["priv": true]
+                if entry["key"] as? String == nil { entry["key"] = merged[i].key ?? Self.newKey() }
+                merged[i].key = entry["key"] as? String
+                let m = merged[i]
                 var dyno = entry["dyno"] as? [String: Any] ?? [:]
                 let fields = GarageSync.dragonDrive(m.profile)
                 for k in GarageSync.dragonDriveKeys {
@@ -141,11 +148,28 @@ final class GarageSyncer: ObservableObject {
             }
         }
 
-        // Bring the merged garage onto this phone.
+        // Bring the merged garage onto this phone. A car renamed in another app takes its new name here, with its
+        // details and photo, and runs recorded under the old name still find it (Garage.current).
+        let d = UserDefaults.standard
         var kept = merged
         var changed = false
+        let moves = merged.indices.compactMap { i -> (from: GarageCar, to: String, photo: Data?)? in
+            guard let l = ml[i].map({ local[$0] }), !Garage.same(l.name, merged[i].name) else { return nil }
+            return (l, merged[i].name, CarPhotos.data(for: l.name))
+        }
+        let wasCurrent = d.string(forKey: "vehicle") ?? ""
+        for m in moves {   // all old names out first, so two cars that swapped names don't overwrite each other
+            CarPhotos.remove(for: m.from.name)
+            VehicleProfiles.remove(for: m.from.name)
+        }
+        for m in moves {
+            if let t = m.from.photoAt, let data = m.photo { CarPhotos.store(data, at: t, for: m.to) }
+            Garage.renamed(m.from.name, to: m.to)
+            if Garage.same(wasCurrent, m.from.name) { d.set(m.to, forKey: "vehicle") }
+            changed = true
+        }
         for (i, m) in merged.enumerated() {
-            let l = find(local, m.name)
+            let l = ml[i].map { local[$0] }
             if l?.profile != m.profile || l?.name != m.name { changed = true }
             VehicleProfiles.save(m.profile, for: m.name)
             if unsent.contains(GarageSync.key(m.name)) { continue }
@@ -162,15 +186,16 @@ final class GarageSyncer: ObservableObject {
                 changed = true
             }
         }
-        for l in local where find(merged, l.name) == nil {
+        let stays = Set(ml.values)
+        for (j, l) in local.enumerated() where !stays.contains(j) && !merged.contains(where: { Garage.same($0.name, l.name) }) {
             VehicleProfiles.remove(for: l.name)
             CarPhotos.remove(for: l.name)
             changed = true
         }
-        let d = UserDefaults.standard
         let current = d.string(forKey: "vehicle") ?? ""
         d.set(Garage.join(merged.map(\.name)), forKey: Garage.key)
-        if let same = find(merged, current) { if same.name != current { d.set(same.name, forKey: "vehicle") } }
+        Garage.setKeys(Dictionary(merged.compactMap { m in m.key.map { (m.name, $0) } }, uniquingKeysWith: { a, _ in a }))
+        if let same = merged.first(where: { Garage.same($0.name, current) }) { if same.name != current { d.set(same.name, forKey: "vehicle") } }
         else { d.set(merged.first?.name ?? "", forKey: "vehicle") }
         if changed { revision += 1 }
         if let data = try? JSONEncoder().encode(kept) {
@@ -183,7 +208,8 @@ final class GarageSyncer: ObservableObject {
     private func localCars() -> [GarageCar] {
         let d = UserDefaults.standard
         return Garage.cars(d.string(forKey: Garage.key) ?? "", current: d.string(forKey: "vehicle") ?? "").map {
-            GarageCar(name: $0, profile: VehicleProfiles.profile(for: $0) ?? VehicleProfile(), photoAt: CarPhotos.time(for: $0))
+            GarageCar(name: $0, profile: VehicleProfiles.profile(for: $0) ?? VehicleProfile(), photoAt: CarPhotos.time(for: $0),
+                      key: Garage.carKey(for: $0))
         }
     }
 

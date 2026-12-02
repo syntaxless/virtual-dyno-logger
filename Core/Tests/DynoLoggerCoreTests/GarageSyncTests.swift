@@ -2,8 +2,47 @@ import XCTest
 @testable import DynoLoggerCore
 
 final class GarageSyncTests: XCTestCase {
-    private func car(_ name: String, curb: Double? = nil, cd: Double? = nil, tank: Double? = nil, photo: Double? = nil) -> GarageCar {
-        GarageCar(name: name, profile: VehicleProfile(curbWeightLb: curb, tankGallons: tank, dragCoefficient: cd), photoAt: photo)
+    private func car(_ name: String, curb: Double? = nil, cd: Double? = nil, tank: Double? = nil, photo: Double? = nil,
+                     key: String? = nil) -> GarageCar {
+        GarageCar(name: name, profile: VehicleProfile(curbWeightLb: curb, tankGallons: tank, dragCoefficient: cd), photoAt: photo,
+                  key: key)
+    }
+
+    func testRenameElsewhereIsTheSameCar() {
+        // Renamed in Dragon Drive while the phone changed its weight: one car, with the new name and the phone's edit.
+        let base = [car("Golf R", curb: 3400, cd: 0.30, key: "k1"), car("Miata", key: "k2")]
+        let out = merge(base, [car("Golf R", curb: 3450, cd: 0.30, key: "k1"), car("Miata", key: "k2")],
+                        [car("Golf R Mk7", curb: 3400, cd: 0.33, key: "k1"), car("Miata", key: "k2")])
+        XCTAssertEqual(out.map(\.name), ["Golf R Mk7", "Miata"])
+        XCTAssertEqual(out[0].key, "k1")
+        XCTAssertEqual(out[0].profile.curbWeightLb, 3450)
+        XCTAssertEqual(out[0].profile.dragCoefficient, 0.33)
+    }
+
+    func testRenameOntoAnotherCarsOldName() {
+        // Dragon Drive renamed A to B and B to C: matched by key, not by name.
+        let base = [car("A", curb: 1, key: "a"), car("B", curb: 2, key: "b")]
+        let out = merge(base, base, [car("B", curb: 1, key: "a"), car("C", curb: 2, key: "b")])
+        XCTAssertEqual(out.map(\.name), ["B", "C"])
+        XCTAssertEqual(out.map(\.key), ["a", "b"])
+        XCTAssertEqual(out.map(\.profile.curbWeightLb), [1, 2])
+    }
+
+    func testCarsWithNoKeyMatchByName() {
+        // A car made on the phone before it was ever synced gets Dragon Drive's key.
+        let out = merge(nil, [car("golf r", curb: 3400)], [car("Golf R", cd: 0.32, key: "k1")])
+        XCTAssertEqual(out.count, 1)
+        XCTAssertEqual(out[0].key, "k1")
+        XCTAssertEqual(out[0].profile.curbWeightLb, 3400)
+        // Same name but a different key is a different car (deleted and made again in Dragon Drive): Dragon Drive's wins.
+        let again = merge([car("A", curb: 1, key: "old")], [car("A", curb: 1, key: "old")], [car("A", curb: 5, key: "new")])
+        XCTAssertEqual(again.map(\.key), ["new"])
+        XCTAssertEqual(again[0].profile.curbWeightLb, 5)
+    }
+
+    func testAKeyOnlyChangeIsWrittenBack() {
+        XCTAssertFalse(GarageSync.sameGarage([car("A", key: "k")], [car("A")]))
+        XCTAssertTrue(GarageSync.sameGarage([car("A", key: "k")], [car("A", key: "k")]))
     }
 
     private func merge(_ base: [GarageCar]?, _ local: [GarageCar], _ remote: [GarageCar], localNewer: Bool = true) -> [GarageCar] {
