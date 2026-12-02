@@ -18,8 +18,7 @@ packages:
   # central with state restoration, RaceBox/NMEA GPS, GoPros, Siri and Live Activity helpers).
   TurboloserKit:
     url: https://github.com/syntaxless/turboloser-kit
-    # DriveStats is on kit PR 3; back to main once it merges.
-    branch: claude/project-thread-0lwdh8
+    branch: main
 targets:
   DynoLogger:
     type: application
