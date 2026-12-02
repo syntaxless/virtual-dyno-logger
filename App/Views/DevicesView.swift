@@ -47,7 +47,8 @@ struct DevicesView: View {
             if !goPro.cameras.isEmpty { goProPanel }
             if !goPro.pairNote.isEmpty { PromptLine(text: goPro.pairNote, color: Phosphor.amber) }
             ForEach(DeviceKind.allCases, id: \.self) { kind in
-                let list = all.filter { $0.kind == kind && !(kind == .goPro && goPro.cameras.contains { c in c.id.uuidString == $0.id }) }
+                let paired = Set(goPro.cameras.map(\.id.uuidString))
+                let list = all.filter { $0.kind == kind && !(kind == .goPro && paired.contains($0.id)) }
                     .sorted { $0.rssi > $1.rssi }
                 if !list.isEmpty {
                     Panel(title: kind.rawValue) {
