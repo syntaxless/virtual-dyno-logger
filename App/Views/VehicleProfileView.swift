@@ -17,12 +17,16 @@ struct VehicleProfileView: View {
     @State private var loss = ""
     @State private var throttle = ""
     @State private var rpmpm = ""
+    @State private var tire = ""
+    @State private var gear = ""
+    @State private var finalDrive = ""
+    @State private var gearMsg: (text: String, bad: Bool)?
     @State private var photo: UIImage?
     @State private var photoChanged = false
     @State private var picked: PhotosPickerItem?
     @FocusState private var focus: Field?
 
-    private enum Field { case curb, load, tank, cd, area, crr, loss, throttle, rpmpm }
+    private enum Field { case curb, load, tank, cd, area, crr, loss, throttle, rpmpm, tire, gear, finalDrive }
 
     var body: some View {
         TerminalScreen(path: "logger/garage") {
@@ -71,6 +75,18 @@ struct VehicleProfileView: View {
                 Text("RPM per MPH is only needed for GPS-only runs, with no OBD-II.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
+            Panel(title: "RPM per MPH from tire and gearing (optional)") {
+                text("Tire size", $tire, .tire, "e.g. 245/40R18")
+                field("Gear ratio of your pull gear", $gear, .gear, "e.g. 1.13")
+                field("Final drive ratio", $finalDrive, .finalDrive, "e.g. 3.45")
+                Button("Use for RPM per MPH", action: useGearing).buttonStyle(BracketButtonStyle())
+                if let gearMsg {
+                    Text(gearMsg.text).font(.vtCaption).foregroundStyle(gearMsg.bad ? Phosphor.err : Phosphor.mut)
+                }
+                Text("The ratios are in the owner's manual or a spec sheet. Only the RPM per MPH is saved with the car. "
+                     + "A loaded tire rolls 1-3% smaller than its size, so a run with OBD-II in the same gear gives a closer number.")
+                    .font(.vtCaption).foregroundStyle(Phosphor.mut)
+            }
             HStack(spacing: 12) {
                 Button("Save") { save(); dismiss() }.buttonStyle(BracketButtonStyle())
                 Button("Cancel") { dismiss() }.buttonStyle(BracketButtonStyle())
@@ -97,6 +113,29 @@ struct VehicleProfileView: View {
                 .focused($focus, equals: f)
                 .terminalField(focused: focus == f)
         }
+    }
+
+    private func text(_ title: String, _ text: Binding<String>, _ f: Field, _ prompt: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.vtSmall).foregroundStyle(Phosphor.hi)
+            TextField("", text: text, prompt: Text(prompt).foregroundColor(Phosphor.mut))
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .focused($focus, equals: f)
+                .terminalField(focused: focus == f)
+        }
+    }
+
+    /// Fills RPM per MPH from the tire size and gearing (Gearing, the same sum as the Virtual Dyno's helper).
+    private func useGearing() {
+        guard let d = Gearing.tireDiameterInches(tire) else {
+            gearMsg = ("Type a tire size like 245/40R18, or the diameter in inches.", true); return
+        }
+        guard let g = num(gear), let f = num(finalDrive), let r = Gearing.rpmPerMPH(tireDiameterInches: d, gearRatio: g, finalDrive: f) else {
+            gearMsg = ("Type the gear ratio (about 0.5 to 5) and the final drive (about 2.5 to 5).", true); return
+        }
+        rpmpm = String(format: "%.1f", r)
+        gearMsg = (String(format: "A %.1f in tire: %.1f RPM per MPH, put in RPM per MPH above. Save to keep it.", d, r), false)
     }
 
     private func num(_ s: String) -> Double? {
