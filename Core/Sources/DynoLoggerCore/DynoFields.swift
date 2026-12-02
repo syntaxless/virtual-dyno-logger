@@ -36,6 +36,7 @@ public struct DynoField: Codable, Equatable, Sendable, Identifiable {
         case "weather": return "weather"
         case "coast": return "coast-down"
         case "car": return "garage"
+        case "tire": return "tire size"
         case "typed": return "typed"
         default: return "default"
         }
@@ -74,17 +75,23 @@ extension VehicleProfile {
     static var dynoKeys: [(id: String, path: WritableKeyPath<VehicleProfile, Double?>)] { [
         ("curb", \.curbWeightLb), ("load", \.driverCargoLb), ("cd", \.dragCoefficient), ("area", \.frontalAreaM2),
         ("crr", \.rollingResistance), ("loss", \.drivetrainLossPercent), ("ped", \.throttlePercent), ("rpmpm", \.rpmPerMPH),
+        ("tank", \.tankGallons), ("tirew", \.tireWidthMm), ("tirea", \.tireAspectPercent), ("wheel", \.wheelInches),
+        ("gear", \.gearRatio), ("final", \.finalDrive),
     ] }
 
     /// This profile with the car fields the dyno measured from a coast-down, or that were typed in the dyno, put in, and
-    /// which of them changed. Values from the log are left out (the log's weight and drag came from this profile, and its
-    /// weight is already less the fuel not in the tank), and so are garage values and defaults. A value outside the
+    /// which of them changed. Values from the log are left out (the log's weight, tank and drag came from this profile),
+    /// except RPM per MPH, which the dyno measured from the run; so are garage values, defaults, and an RPM per MPH worked
+    /// out from the tire (the tire and gearing themselves are saved). Fuel Level is the run's, not the car's. A value outside the
     /// believable range (`sanitized()`) is not saved.
     public func updated(with fields: [DynoField]) -> (profile: VehicleProfile, changed: [DynoField]) {
         var p = self
         var changed: [DynoField] = []
         for (id, path) in Self.dynoKeys {
-            guard let f = fields.first(where: { $0.id == id }), f.source == "coast" || f.source == "typed",
+            // RPM per MPH tagged log was measured by the dyno from this run's RPM and speed (not taken from this profile), so
+            // it is kept for GPS-only runs; one worked out from the tire (tag tire) is not, the tire and gearing are.
+            guard let f = fields.first(where: { $0.id == id }),
+                  f.source == "coast" || f.source == "typed" || (id == "rpmpm" && f.source == "log"),
                   let v = f.value, v.isFinite else { continue }
             if id == "rpmpm" && v <= 0 { continue }
             var trial = p

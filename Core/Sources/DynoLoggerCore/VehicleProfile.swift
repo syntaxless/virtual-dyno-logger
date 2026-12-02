@@ -21,13 +21,22 @@ public struct VehicleProfile: Codable, Equatable, Sendable {
     public var throttlePercent: Double?
     /// RPM per MPH in the gear you pull in, for GPS-only runs (no OBD-II), so the dyno can show RPM and torque.
     public var rpmPerMPH: Double?
+    /// Tire size as on the sidewall (245/40R18: 245 mm, 40 %, 18 in) and the gearing of the pull gear. The dyno works out RPM
+    /// per MPH from them only for a run with no RPM, and only when no measured or typed RPM per MPH is there.
+    public var tireWidthMm: Double?
+    public var tireAspectPercent: Double?
+    public var wheelInches: Double?
+    public var gearRatio: Double?
+    public var finalDrive: Double?
 
     /// Gasoline, about 0.73 kg per litre.
     public static let fuelLbPerGallon = 6.1
 
     public init(curbWeightLb: Double? = nil, driverCargoLb: Double? = nil, tankGallons: Double? = nil,
                 dragCoefficient: Double? = nil, frontalAreaM2: Double? = nil, rollingResistance: Double? = nil,
-                drivetrainLossPercent: Double? = nil, throttlePercent: Double? = nil, rpmPerMPH: Double? = nil) {
+                drivetrainLossPercent: Double? = nil, throttlePercent: Double? = nil, rpmPerMPH: Double? = nil,
+                tireWidthMm: Double? = nil, tireAspectPercent: Double? = nil, wheelInches: Double? = nil,
+                gearRatio: Double? = nil, finalDrive: Double? = nil) {
         self.curbWeightLb = curbWeightLb
         self.driverCargoLb = driverCargoLb
         self.tankGallons = tankGallons
@@ -37,11 +46,17 @@ public struct VehicleProfile: Codable, Equatable, Sendable {
         self.drivetrainLossPercent = drivetrainLossPercent
         self.throttlePercent = throttlePercent
         self.rpmPerMPH = rpmPerMPH
+        self.tireWidthMm = tireWidthMm
+        self.tireAspectPercent = tireAspectPercent
+        self.wheelInches = wheelInches
+        self.gearRatio = gearRatio
+        self.finalDrive = finalDrive
     }
 
     public var isEmpty: Bool {
         curbWeightLb == nil && driverCargoLb == nil && tankGallons == nil && dragCoefficient == nil && frontalAreaM2 == nil
             && rollingResistance == nil && drivetrainLossPercent == nil && throttlePercent == nil && rpmPerMPH == nil
+            && tireWidthMm == nil && tireAspectPercent == nil && wheelInches == nil && gearRatio == nil && finalDrive == nil
     }
 
     /// The car's weight at a fuel level (%): the full-tank curb weight less the missing fuel. With no fuel level or no
@@ -59,7 +74,9 @@ public struct VehicleProfile: Codable, Equatable, Sendable {
                               tankGallons: r(tankGallons, 1, 60), dragCoefficient: r(dragCoefficient, 0.1, 1.5),
                               frontalAreaM2: r(frontalAreaM2, 0.5, 8), rollingResistance: r(rollingResistance, 0.004, 0.03),
                               drivetrainLossPercent: r(drivetrainLossPercent, 0, 40), throttlePercent: r(throttlePercent, 30, 100),
-                              rpmPerMPH: r(rpmPerMPH, 10, 250))
+                              rpmPerMPH: r(rpmPerMPH, 10, 250), tireWidthMm: r(tireWidthMm, 100, 450),
+                              tireAspectPercent: r(tireAspectPercent, 20, 100), wheelInches: r(wheelInches, 10, 30),
+                              gearRatio: r(gearRatio, 0.3, 7), finalDrive: r(finalDrive, 1.5, 8))
     }
 
     /// The Virtual Dyno's field ids and values for this car (its Car & Conditions fields), for the app's Dyno tab.
@@ -73,6 +90,12 @@ public struct VehicleProfile: Codable, Equatable, Sendable {
         f["loss"] = drivetrainLossPercent
         f["ped"] = throttlePercent
         f["rpmpm"] = rpmPerMPH
+        f["tank"] = tankGallons
+        f["tirew"] = tireWidthMm
+        f["tirea"] = tireAspectPercent
+        f["wheel"] = wheelInches
+        f["gear"] = gearRatio
+        f["final"] = finalDrive
         return f
     }
 }

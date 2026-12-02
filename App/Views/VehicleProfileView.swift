@@ -17,16 +17,17 @@ struct VehicleProfileView: View {
     @State private var loss = ""
     @State private var throttle = ""
     @State private var rpmpm = ""
-    @State private var tire = ""
+    @State private var tireWidth = ""
+    @State private var tireAspect = ""
+    @State private var wheel = ""
     @State private var gear = ""
     @State private var finalDrive = ""
-    @State private var gearMsg: (text: String, bad: Bool)?
     @State private var photo: UIImage?
     @State private var photoChanged = false
     @State private var picked: PhotosPickerItem?
     @FocusState private var focus: Field?
 
-    private enum Field { case curb, load, tank, cd, area, crr, loss, throttle, rpmpm, tire, gear, finalDrive }
+    private enum Field { case curb, load, tank, cd, area, crr, loss, throttle, rpmpm, tireWidth, tireAspect, wheel, gear, finalDrive }
 
     var body: some View {
         TerminalScreen(path: "logger/garage") {
@@ -57,7 +58,7 @@ struct VehicleProfileView: View {
                 field("Curb weight (lb), with a full tank", $curb, .curb, "e.g. 3,300")
                 field("Driver, passengers and cargo (lb)", $load, .load, "e.g. 200")
                 field("Fuel tank (US gal)", $tank, .tank, "e.g. 14.5")
-                Text("The car's fuel level takes off the fuel that is not in the tank, about 6.1 lb a gallon. "
+                Text("The fuel level (the car's over OBD-II, or typed on the Record screen) takes off the fuel that is not in the tank, about 6.1 lb a gallon. "
                      + "Weight matters most: the dyno's drag and rolling resistance from a coast are only as good as it is.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
@@ -72,19 +73,20 @@ struct VehicleProfileView: View {
                 field("Drivetrain loss (%)", $loss, .loss, "e.g. 20")
                 field("Throttle position for a pull (%)", $throttle, .throttle, "e.g. 90")
                 field("RPM per MPH in your pull gear", $rpmpm, .rpmpm, "e.g. 67")
-                Text("RPM per MPH is only needed for GPS-only runs, with no OBD-II.")
+                Text("RPM per MPH is only needed for GPS-only runs, with no OBD-II. A run with OBD-II measures it, and Save to car on its result keeps it.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
-            Panel(title: "RPM per MPH from tire and gearing (optional)") {
-                text("Tire size", $tire, .tire, "e.g. 245/40R18")
+            Panel(title: "Tire and gearing (optional)") {
+                HStack(spacing: 8) {
+                    field("Tire width (mm)", $tireWidth, .tireWidth, "245")
+                    field("Aspect (%)", $tireAspect, .tireAspect, "40")
+                    field("Wheel (in)", $wheel, .wheel, "18")
+                }
                 field("Gear ratio of your pull gear", $gear, .gear, "e.g. 1.13")
                 field("Final drive ratio", $finalDrive, .finalDrive, "e.g. 3.45")
-                Button("Use for RPM per MPH", action: useGearing).buttonStyle(BracketButtonStyle())
-                if let gearMsg {
-                    Text(gearMsg.text).font(.vtCaption).foregroundStyle(gearMsg.bad ? Phosphor.err : Phosphor.mut)
-                }
-                Text("The ratios are in the owner's manual or a spec sheet. Only the RPM per MPH is saved with the car. "
-                     + "A loaded tire rolls 1-3% smaller than its size, so a run with OBD-II in the same gear gives a closer number.")
+                Text("The size on the sidewall (245/40R18 is 245, 40 and 18) and the ratios from the owner's manual or a spec sheet. "
+                     + "The dyno works out RPM per MPH from them only for a run with no RPM and no RPM per MPH of its own; "
+                     + "a loaded tire rolls 1-3% smaller than its size, so a measured RPM per MPH is closer.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
             HStack(spacing: 12) {
@@ -115,29 +117,6 @@ struct VehicleProfileView: View {
         }
     }
 
-    private func text(_ title: String, _ text: Binding<String>, _ f: Field, _ prompt: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.vtSmall).foregroundStyle(Phosphor.hi)
-            TextField("", text: text, prompt: Text(prompt).foregroundColor(Phosphor.mut))
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .focused($focus, equals: f)
-                .terminalField(focused: focus == f)
-        }
-    }
-
-    /// Fills RPM per MPH from the tire size and gearing (Gearing, the same sum as the Virtual Dyno's helper).
-    private func useGearing() {
-        guard let d = Gearing.tireDiameterInches(tire) else {
-            gearMsg = ("Type a tire size like 245/40R18, or the diameter in inches.", true); return
-        }
-        guard let g = num(gear), let f = num(finalDrive), let r = Gearing.rpmPerMPH(tireDiameterInches: d, gearRatio: g, finalDrive: f) else {
-            gearMsg = ("Type the gear ratio (about 0.5 to 5) and the final drive (about 2.5 to 5).", true); return
-        }
-        rpmpm = String(format: "%.1f", r)
-        gearMsg = (String(format: "A %.1f in tire: %.1f RPM per MPH, put in RPM per MPH above. Save to keep it.", d, r), false)
-    }
-
     private func num(_ s: String) -> Double? {
         let t = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: " ", with: "")
         return t.isEmpty ? nil : Double(t)
@@ -152,13 +131,17 @@ struct VehicleProfileView: View {
         curb = show(p.curbWeightLb); load = show(p.driverCargoLb); tank = show(p.tankGallons)
         cd = show(p.dragCoefficient); area = show(p.frontalAreaM2); crr = show(p.rollingResistance)
         loss = show(p.drivetrainLossPercent); throttle = show(p.throttlePercent); rpmpm = show(p.rpmPerMPH)
+        tireWidth = show(p.tireWidthMm); tireAspect = show(p.tireAspectPercent); wheel = show(p.wheelInches)
+        gear = show(p.gearRatio); finalDrive = show(p.finalDrive)
         photo = CarPhotos.image(for: vehicle)
     }
 
     private func save() {
         VehicleProfiles.save(VehicleProfile(curbWeightLb: num(curb), driverCargoLb: num(load), tankGallons: num(tank),
                                             dragCoefficient: num(cd), frontalAreaM2: num(area), rollingResistance: num(crr),
-                                            drivetrainLossPercent: num(loss), throttlePercent: num(throttle), rpmPerMPH: num(rpmpm)).sanitized(), for: vehicle)
+                                            drivetrainLossPercent: num(loss), throttlePercent: num(throttle), rpmPerMPH: num(rpmpm),
+                                            tireWidthMm: num(tireWidth), tireAspectPercent: num(tireAspect), wheelInches: num(wheel),
+                                            gearRatio: num(gear), finalDrive: num(finalDrive)).sanitized(), for: vehicle)
         if photoChanged {
             if let photo { CarPhotos.save(photo, for: vehicle) } else { CarPhotos.remove(for: vehicle) }
         }

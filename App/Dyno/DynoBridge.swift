@@ -63,6 +63,8 @@ final class DynoBridge: NSObject, ObservableObject {
             car = VehicleProfiles.profile(for: name)?.dynoFields ?? [:]
             car.merge(session.summary?.vehicleProfile?.dynoFields ?? [:]) { _, recorded in recorded }
         }
+        // The run's fuel level as typed on the Record screen; the log's OBD-II Fuel Level column wins in the dyno.
+        if let f = session.summary?.fuelPercent { car["fuel"] = f }
         guard !run.isEmpty else {
             loadError = "\(session.name) has no log or track to load."
             if show { openCount += 1 }

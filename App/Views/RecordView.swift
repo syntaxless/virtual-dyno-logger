@@ -18,6 +18,9 @@ struct RecordView: View {
     @State private var editingProfile = false
     @State private var addingCar = false
     @State private var newCar = ""
+    /// Fuel level (%) typed for runs where the car does not report one over OBD-II.
+    static let fuelKey = "fuelPercent"
+    @AppStorage(RecordView.fuelKey) private var fuelText = ""
 
     var body: some View {
         TerminalScreen(path: "logger",
@@ -56,6 +59,16 @@ struct RecordView: View {
                 Button { editingProfile = true } label: { Text(profileText) }
                     .buttonStyle(BracketButtonStyle())
                     .disabled(recorder.isRecording)
+                HStack(spacing: 8) {
+                    Text("Fuel level (%)").font(.vtSmall).foregroundStyle(Phosphor.hi)
+                    TextField("", text: $fuelText, prompt: Text(fuelPrompt).foregroundColor(Phosphor.mut))
+                        .keyboardType(.decimalPad)
+                        .terminalField(focused: false)
+                        .frame(maxWidth: 110)
+                        .disabled(recorder.isRecording)
+                }
+                Text("Takes the missing fuel off the car's weight, with the tank size in Car details. The car's own reading over OBD-II is used when it has one.")
+                    .font(.vtCaption).foregroundStyle(Phosphor.mut)
             }
             .sheet(isPresented: $editingProfile) { VehicleProfileView(vehicle: vehicle) }
 
@@ -216,6 +229,11 @@ struct RecordView: View {
             Text("Connect what you have; anything missing is typed in the dyno instead.")
                 .font(.vtCaption).foregroundStyle(Phosphor.mut)
         }
+    }
+
+    /// The car's live fuel level as the hint when OBD-II reports one, else an example.
+    private var fuelPrompt: String {
+        obd.latest[.fuelLevel].map { String(format: "car: %.0f", $0) } ?? "e.g. 50"
     }
 
     private var profileText: String {

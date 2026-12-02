@@ -37,6 +37,9 @@ public struct SessionSummary: Codable, Equatable, Sendable {
     public var dynoFields: [DynoField]?
     /// The dyno's coast-down line for this run (what it fitted, or why it did not), if it found a coast.
     public var dynoCoast: String?
+    /// The fuel level (%) typed on the Record screen, kept only when the car did not report one over OBD-II (PID 0x2F),
+    /// whose per-row reading in the log is better. The Dyno tab puts it in the dyno's Fuel Level field.
+    public var fuelPercent: Double?
 
     /// The peaks of the pull the dyno showed. `axis` is "RPM", or "MPH" for a GPS-only run.
     public struct DynoPeaks: Codable, Equatable, Sendable {
@@ -118,6 +121,7 @@ public struct SessionSummary: Codable, Equatable, Sendable {
         interrupted = try c.decodeIfPresent(Bool.self, forKey: .interrupted)
         dynoFields = try c.decodeIfPresent([DynoField].self, forKey: .dynoFields)
         dynoCoast = try c.decodeIfPresent(String.self, forKey: .dynoCoast)
+        fuelPercent = try c.decodeIfPresent(Double.self, forKey: .fuelPercent)
     }
 }
 

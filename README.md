@@ -51,7 +51,8 @@ looks for, so they never replace the columns above by mistake):
   sent. With no signal the run is saved without them, and the dyno can still look the weather up from the GPX.
 
 - `Fuel Level (%)` from the car (PID 0x2F), and the vehicle profile from **Weight & drag** on the Record screen:
-  `Curb Weight (lbs)` (the typed full-tank curb weight less the fuel missing at that row, 6.1 lb a gallon),
+  `Curb Weight (lbs)` (the typed full-tank curb weight), `Fuel Tank (gal)` (the dyno takes the fuel the level says is
+  missing off the curb weight, 6.1 lb a gallon; with no OBD-II fuel level, type it in the Dyno tab's Fuel Level field),
   `Driver + Cargo (lbs)`, `Drag Coefficient` and `Frontal Area (m2)`. The dyno fills its fields of the same names.
 
 ### Attaching an Accessport log
@@ -71,7 +72,7 @@ Other GPX readers skip them.
 ## Recording a pull
 
 Connect the devices you have on the Devices tab (they reconnect on their own after that), add your car in the
-garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Car details** once: a photo, weight, drag, and the rest of the dyno's per-car fields (rolling resistance, drivetrain loss, throttle position for a pull, RPM per MPH for GPS-only runs, which it can work out from the tire size and gearing; only the RPM per MPH is saved). The
+garage on the Profile tab (or with **New car** on the Record screen), and fill in its **Car details** once: a photo, weight, drag, and the rest of the dyno's per-car fields (rolling resistance, drivetrain loss, throttle position for a pull, fuel tank size, and RPM per MPH or the tire size and gearing for GPS-only runs). The
 current car names every run's files and puts its weight and drag in the log; switch cars on the Record screen or in
 the garage. **What the Dyno Gets** on the Record screen shows which of the dyno's fields this setup
 fills and from what; anything missing is typed in the dyno.

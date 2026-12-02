@@ -75,6 +75,11 @@ public enum GarageSync {
         d["lossPct"] = p.drivetrainLossPercent
         d["pedPct"] = p.throttlePercent
         d["rpmPerMph"] = p.rpmPerMPH
+        d["tireWidthMm"] = p.tireWidthMm
+        d["tireAspectPct"] = p.tireAspectPercent
+        d["wheelIn"] = p.wheelInches
+        d["gearRatio"] = p.gearRatio
+        d["finalDrive"] = p.finalDrive
         return d
     }
 
@@ -86,11 +91,14 @@ public enum GarageSync {
                               driverCargoLb: r(d["loadKg"].map { $0 * lbPerKg }, 10),
                               tankGallons: r(d["tankL"].map { $0 / litresPerGallon }, 100),
                               dragCoefficient: d["cd"], frontalAreaM2: d["areaM2"], rollingResistance: d["crr"],
-                              drivetrainLossPercent: d["lossPct"], throttlePercent: d["pedPct"], rpmPerMPH: d["rpmPerMph"])
+                              drivetrainLossPercent: d["lossPct"], throttlePercent: d["pedPct"], rpmPerMPH: d["rpmPerMph"],
+                              tireWidthMm: d["tireWidthMm"], tireAspectPercent: d["tireAspectPct"], wheelInches: d["wheelIn"],
+                              gearRatio: d["gearRatio"], finalDrive: d["finalDrive"])
     }
 
     /// Every key `dragonDrive(_:)` can write, so a field cleared here is cleared there too.
-    public static let dragonDriveKeys = ["curbKg", "loadKg", "tankL", "cd", "areaM2", "crr", "lossPct", "pedPct", "rpmPerMph"]
+    public static let dragonDriveKeys = ["curbKg", "loadKg", "tankL", "cd", "areaM2", "crr", "lossPct", "pedPct", "rpmPerMph",
+                                                  "tireWidthMm", "tireAspectPct", "wheelIn", "gearRatio", "finalDrive"]
 
     /// The names to store in Dragon Drive: the merged garage, with Dragon Drive's unnamed first car kept where it was
     /// (it stays in Dragon Drive only), and that car alone when the garage is empty, since Dragon Drive needs one.
@@ -111,7 +119,8 @@ public enum GarageSync {
 
     private static let fields: [WritableKeyPath<VehicleProfile, Double?>] = [
         \.curbWeightLb, \.driverCargoLb, \.tankGallons, \.dragCoefficient, \.frontalAreaM2, \.rollingResistance,
-        \.drivetrainLossPercent, \.throttlePercent, \.rpmPerMPH,
+        \.drivetrainLossPercent, \.throttlePercent, \.rpmPerMPH, \.tireWidthMm, \.tireAspectPercent, \.wheelInches,
+        \.gearRatio, \.finalDrive,
     ]
 
     static func same(_ a: Double?, _ b: Double?) -> Bool {

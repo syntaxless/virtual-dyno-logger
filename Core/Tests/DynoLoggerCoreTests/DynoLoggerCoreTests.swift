@@ -221,9 +221,9 @@ final class VehicleProfileTests: XCTestCase {
         let csv = EngineLog.csv([EngineSample(time: 0, rpm: 900, speedKmh: 0, fuelPercent: 50),
                                  EngineSample(time: 0.05, rpm: 900, speedKmh: 0)], vehicle: p)
         XCTAssertEqual(csv, """
-        Time (msec),Engine Speed (RPM),Vehicle Speed (km/h),Fuel Level (%),Curb Weight (lbs),Driver + Cargo (lbs),Drag Coefficient,Frontal Area (m2)
-        0,900,0,50.0,3256,200,0.320,2.20
-        50,900,0,50.0,3256,200,0.320,2.20
+        Time (msec),Engine Speed (RPM),Vehicle Speed (km/h),Fuel Level (%),Curb Weight (lbs),Fuel Tank (gal),Driver + Cargo (lbs),Drag Coefficient,Frontal Area (m2)
+        0,900,0,50.0,3300,14.5,200,0.320,2.20
+        50,900,0,50.0,3300,14.5,200,0.320,2.20
 
         """)
         XCTAssertEqual(EngineLog.csv([EngineSample(time: 0, rpm: 900, speedKmh: 0)], vehicle: VehicleProfile()),
