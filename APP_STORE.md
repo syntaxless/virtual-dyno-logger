@@ -123,21 +123,23 @@ screen recording of a real run with the adapter connected (from Control Center >
 
 ## Screenshots
 
-App Store Connect needs one set at 6.9" (1320x2868, iPhone 16 Pro Max); it scales those for smaller iPhones. On a Mac:
+The app is iPhone only, so App Store Connect needs one set at 6.9" (1320x2868, iPhone 16 Pro Max) and scales it for
+smaller iPhones; a 6.5" set (1242x2688, iPhone 11 Pro Max) is optional. On a Mac:
 
 ```
 tools/screenshots.sh
+DEVICE="iPhone 11 Pro Max" tools/screenshots.sh
 ```
 
-It writes `screenshots/iPhone_16_Pro_Max/` with the app in screenshot mode (made-up devices and a simulated pull, since
-the Simulator has no Bluetooth), a 9:41 status bar and full battery. CI runs the same script and keeps the images as the
-`screenshots` artifact of each run. Suggested order for the listing:
+It writes `screenshots/<device>/` with the app in screenshot mode (made-up devices and a simulated pull, since the
+Simulator has no Bluetooth, and three made-up runs worked out by the bundled dyno), a 9:41 status bar and full battery.
+CI takes both sets when run by hand (Actions, CI, Run workflow, tick screenshots) and keeps them as the `screenshots`
+artifact. Suggested order for the listing:
 
 1. `1_record_live`: recording mid-pull, big RPM, MPH and boost numbers. The strongest one; use it first.
-2. `2_runs`: the saved runs.
-3. `3_devices`: OBD-II adapter, RaceBox and GoPro connected.
-4. `4_record_idle`: the record screen before a run.
-5. `5_profile`: optional (the garage, settings and About).
-
-A run's detail screen (files and Share buttons) is a good sixth: run the app with `-demo`, open a run and press
-Cmd+S in the Simulator.
+2. `2_dyno`: the Dyno tab's power and torque chart for a run.
+3. `3_result`: the Dyno Result card after a run, with each pull's numbers.
+4. `4_runs`: the saved runs with their peaks.
+5. `5_devices`: OBD-II adapter, RaceBox and GoPro connected.
+6. `6_record_idle`: the record screen before a run.
+7. `7_profile`: optional (the garage, settings and About).

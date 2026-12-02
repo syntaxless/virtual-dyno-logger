@@ -6,11 +6,14 @@ import TurboloserKit
 /// data. Launch with the argument `-demo` (Xcode: Product > Scheme > Edit Scheme > Run > Arguments) and the app shows a
 /// connected OBD-II adapter, RaceBox and GoPro streaming a simulated 3rd-gear pull on a loop, plus three saved runs.
 /// Recording works and writes real files from the simulated data. Add `-demoRecording` as well to start recording
-/// at launch, and `-demoTab runs` (or record, devices, profile) to open on that tab. Nothing here runs without the argument, and it never touches Bluetooth or asks for Location.
+/// at launch, `-demoTab runs` (or record, dyno, devices, profile) to open on that tab, and `-demoResult` to show the newest run's
+/// Dyno Result card on the Record screen, as right after a run. The saved runs are worked out by the bundled dyno at launch,
+/// one after another, so Runs shows their peaks and pulls and the Dyno tab shows the newest. Nothing here runs without the argument, and it never touches Bluetooth or asks for Location.
 @MainActor
 enum Demo {
     static let isOn = ProcessInfo.processInfo.arguments.contains("-demo")
     static let startsRecording = ProcessInfo.processInfo.arguments.contains("-demoRecording")
+    static let showsResult = isOn && ProcessInfo.processInfo.arguments.contains("-demoResult")
     static let startTab: String? = {
         let a = ProcessInfo.processInfo.arguments
         guard isOn, let i = a.firstIndex(of: "-demoTab"), i + 1 < a.count else { return nil }
@@ -26,9 +29,10 @@ enum Demo {
         ("DRAGY-7F21", .dragy, -77, false),
     ]
 
-    static func start(ble: BLEManager, recorder: Recorder, sessions: SessionStore) {
+    static func start(ble: BLEManager, recorder: Recorder, sessions: SessionStore, dyno: DynoBridge) {
         guard isOn, timer == nil else { return }
         seed(sessions)
+        Task { await workOut(sessions: sessions, dyno: dyno, recorder: recorder) }
         ble.goPro.simulate(name: "GoPro HERO12 Black")
         ble.gps.simulate(name: "RaceBox Mini S 1234", kind: .raceBox)
         let t0 = Date()
@@ -50,6 +54,19 @@ enum Demo {
                 recorder.start(vehicle: UserDefaults.standard.string(forKey: "vehicle") ?? "Golf R", useGoPro: true)
             }
         }
+    }
+
+    /// Runs every saved run without a dyno result through the dyno, oldest first, and leaves the newest on the page.
+    private static func workOut(sessions: SessionStore, dyno: DynoBridge, recorder: Recorder) async {
+        let wait = { (seconds: Double) in try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
+        for run in sessions.sessions.reversed() where run.summary?.dyno == nil {
+            dyno.open(run, show: false)
+            for _ in 0..<150 where !dyno.worked && dyno.loadError == nil { await wait(0.1) }
+            await wait(2.5)   // the page's weather lookup re-renders, and the bridge saves a second after the last change
+        }
+        guard let newest = sessions.sessions.first else { return }
+        if dyno.runName != newest.name { dyno.open(newest, show: false) }
+        if showsResult { recorder.demoShowSaved(newest.folder) }
     }
 
     private final class Position {
@@ -97,21 +114,23 @@ enum Demo {
         store.reload()
     }
 
-    /// A 3rd-gear pull on a 16 s loop: cruise, floor it from 2,600 to 7,000 RPM, lift and slow down again.
+    /// A 3rd-gear pull on a 16 s loop: cruise, floor it from 2,600 to 7,000 RPM, lift and slow down again. Each loop's
+    /// pull takes a little longer or shorter, so a run's pulls give slightly different numbers, as real ones do.
     enum Pull {
         static func sample(at time: TimeInterval) -> (obd: [OBDPID: Double], kmh: Double) {
             let t = time.truncatingRemainder(dividingBy: 16)
+            let pull = 7 + [0, 0.25, 0.1][Int(time / 16) % 3]
             let rpm: Double, pedal: Double, boostKPa: Double
             switch t {
             case ..<3:
                 rpm = 2600 + 20 * sin(t * 2); pedal = 24; boostKPa = -38
-            case ..<10:
-                let x = (t - 3) / 7
+            case ..<(3 + pull):
+                let x = (t - 3) / pull
                 rpm = 2600 + 4400 * pow(x, 0.9)
                 pedal = 80
                 boostKPa = min(1, x * 3) * (148 - 18 * max(0, x - 0.6))   // spools by a third of the way, tapers at the top
             default:
-                let x = (t - 10) / 6
+                let x = (t - 3 - pull) / (13 - pull)
                 rpm = 7000 - 4400 * (1 - pow(1 - x, 2)); pedal = 15; boostKPa = -70 + 30 * x
             }
             let kmh = (rpm / 43.75).rounded()

@@ -2,7 +2,7 @@
 # App Store screenshots from the iOS Simulator, in screenshot mode (see App/Model/Demo.swift).
 #
 #   tools/screenshots.sh                          # iPhone 16 Pro Max: 1320x2868, the 6.9" size App Store Connect asks for
-#   DEVICE="iPhone 16 Plus" tools/screenshots.sh  # 1290x2796, the 6.7" size, if you want it as well
+#   DEVICE="iPhone 11 Pro Max" tools/screenshots.sh  # 1242x2688, the 6.5" size, if you want it as well
 #
 # Builds the app, boots the simulator, sets a clean status bar (9:41, full battery), launches each screen with made-up
 # devices and data, and writes PNGs to screenshots/<device>/. Run from the repository root on a Mac with Xcode and xcodegen.
@@ -47,9 +47,12 @@ shot() {   # shot <file name> <seconds to wait> <launch arguments...>
   echo "$OUT/$name.png"
 }
 
+# The first launches also run the three made-up runs through the bundled dyno (Demo.workOut), so they wait longer.
 shot 1_record_live    8.5 -demoTab record -demoRecording   # mid-pull (about 6,000 RPM), recording, timer running
-shot 2_runs           3   -demoTab runs
-shot 3_devices        3   -demoTab devices
-shot 4_record_idle    2   -demoTab record                  # cruising before a pull, not recording
-shot 5_profile        3   -demoTab profile
+shot 2_dyno           25  -demoTab dyno                    # the newest run's chart, after the real-time replay
+shot 3_result         20  -demoTab record -demoResult      # the Dyno Result card with its three pulls, as after a run
+shot 4_runs           5   -demoTab runs                    # the runs with their peaks and pulls
+shot 5_devices        3   -demoTab devices
+shot 6_record_idle    2   -demoTab record                  # cruising before a pull, not recording
+shot 7_profile        3   -demoTab profile
 xcrun simctl status_bar "$UDID" clear

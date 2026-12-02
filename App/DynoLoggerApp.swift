@@ -50,6 +50,6 @@ final class AppServices {
 
     private init() {
         recorder = Recorder(ble: ble, phoneGPS: phoneGPS, sessions: sessions)
-        Demo.start(ble: ble, recorder: recorder, sessions: sessions)
+        Demo.start(ble: ble, recorder: recorder, sessions: sessions, dyno: dyno)
     }
 }

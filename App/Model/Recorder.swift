@@ -16,6 +16,12 @@ final class Recorder: ObservableObject {
     @Published private(set) var engineRows = 0
     @Published private(set) var trackPoints = 0
     @Published private(set) var lastSaved: URL?
+
+    /// Screenshot mode (Demo, `-demoResult`): shows a saved run's result card, as if it had just been recorded.
+    func demoShowSaved(_ folder: URL) {
+        guard Demo.isOn, !isRecording else { return }
+        lastSaved = folder
+    }
     @Published private(set) var saving = false
     @Published var error: String?
     /// The latest weather snapshot of this run (or the last run), for the Record screen.
