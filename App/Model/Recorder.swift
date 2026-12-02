@@ -182,6 +182,8 @@ final class Recorder: ObservableObject {
            let f = Double(UserDefaults.standard.string(forKey: RecordView.fuelKey) ?? ""), (0...100).contains(f) {
             s.fuelPercent = f
         }
+        let grade = (UserDefaults.standard.string(forKey: RecordView.fuelGradeKey) ?? "").trimmingCharacters(in: .whitespaces)
+        if !grade.isEmpty { s.fuelGrade = String(grade.prefix(20)) }
         return s
     }
 

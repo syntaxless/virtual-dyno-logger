@@ -80,6 +80,7 @@ public enum GarageSync {
         d["wheelIn"] = p.wheelInches
         d["gearRatio"] = p.gearRatio
         d["finalDrive"] = p.finalDrive
+        d["fuelLbPerGal"] = p.fuelLbPerGallon
         return d
     }
 
@@ -93,12 +94,14 @@ public enum GarageSync {
                               dragCoefficient: d["cd"], frontalAreaM2: d["areaM2"], rollingResistance: d["crr"],
                               drivetrainLossPercent: d["lossPct"], throttlePercent: d["pedPct"], rpmPerMPH: d["rpmPerMph"],
                               tireWidthMm: d["tireWidthMm"], tireAspectPercent: d["tireAspectPct"], wheelInches: d["wheelIn"],
-                              gearRatio: d["gearRatio"], finalDrive: d["finalDrive"])
+                              gearRatio: d["gearRatio"], finalDrive: d["finalDrive"],
+                              fuelLbPerGallon: d["fuelLbPerGal"])
     }
 
     /// Every key `dragonDrive(_:)` can write, so a field cleared here is cleared there too.
     public static let dragonDriveKeys = ["curbKg", "loadKg", "tankL", "cd", "areaM2", "crr", "lossPct", "pedPct", "rpmPerMph",
-                                                  "tireWidthMm", "tireAspectPct", "wheelIn", "gearRatio", "finalDrive"]
+                                                  "tireWidthMm", "tireAspectPct", "wheelIn", "gearRatio", "finalDrive",
+                                                  "fuelLbPerGal"]
 
     /// The names to store in Dragon Drive: the merged garage, with Dragon Drive's unnamed first car kept where it was
     /// (it stays in Dragon Drive only), and that car alone when the garage is empty, since Dragon Drive needs one.
@@ -120,7 +123,7 @@ public enum GarageSync {
     private static let fields: [WritableKeyPath<VehicleProfile, Double?>] = [
         \.curbWeightLb, \.driverCargoLb, \.tankGallons, \.dragCoefficient, \.frontalAreaM2, \.rollingResistance,
         \.drivetrainLossPercent, \.throttlePercent, \.rpmPerMPH, \.tireWidthMm, \.tireAspectPercent, \.wheelInches,
-        \.gearRatio, \.finalDrive,
+        \.gearRatio, \.finalDrive, \.fuelLbPerGallon,
     ]
 
     static func same(_ a: Double?, _ b: Double?) -> Bool {

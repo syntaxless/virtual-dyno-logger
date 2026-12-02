@@ -76,7 +76,7 @@ extension VehicleProfile {
         ("curb", \.curbWeightLb), ("load", \.driverCargoLb), ("cd", \.dragCoefficient), ("area", \.frontalAreaM2),
         ("crr", \.rollingResistance), ("loss", \.drivetrainLossPercent), ("ped", \.throttlePercent), ("rpmpm", \.rpmPerMPH),
         ("tank", \.tankGallons), ("tirew", \.tireWidthMm), ("tirea", \.tireAspectPercent), ("wheel", \.wheelInches),
-        ("gear", \.gearRatio), ("final", \.finalDrive),
+        ("gear", \.gearRatio), ("final", \.finalDrive), ("ftype", \.fuelLbPerGallon),
     ] }
 
     /// This profile with the car fields the dyno measured from a coast-down, or that were typed in the dyno, put in, and

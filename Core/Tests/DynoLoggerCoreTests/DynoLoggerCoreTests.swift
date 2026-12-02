@@ -199,6 +199,9 @@ final class VehicleProfileTests: XCTestCase {
         XCTAssertEqual(p.weightLb(fuelPercent: nil)!, 3300, accuracy: 1e-9)
         XCTAssertEqual(VehicleProfile(curbWeightLb: 3300).weightLb(fuelPercent: 20)!, 3300, accuracy: 1e-9)   // no tank size
         XCTAssertNil(VehicleProfile(driverCargoLb: 200).weightLb(fuelPercent: 50))
+        let e85 = VehicleProfile(curbWeightLb: 3300, tankGallons: 14.5, fuelLbPerGallon: 6.52)
+        XCTAssertEqual(e85.weightLb(fuelPercent: 50)!, 3300 - 7.25 * 6.52, accuracy: 1e-9)
+        XCTAssertEqual(VehicleProfile.fuelTypes.map(\.name), ["Gasoline", "E30", "E50", "E60", "E85", "Diesel"])
     }
 
     func testSanitizedDropsTypos() {

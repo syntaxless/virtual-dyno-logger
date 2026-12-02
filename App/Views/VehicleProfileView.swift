@@ -22,6 +22,7 @@ struct VehicleProfileView: View {
     @State private var wheel = ""
     @State private var gear = ""
     @State private var finalDrive = ""
+    @State private var fuelType: Double?
     @State private var photo: UIImage?
     @State private var photoChanged = false
     @State private var picked: PhotosPickerItem?
@@ -58,6 +59,15 @@ struct VehicleProfileView: View {
                 field("Curb weight (lb), with a full tank", $curb, .curb, "e.g. 3,300")
                 field("Driver, passengers and cargo (lb)", $load, .load, "e.g. 200")
                 field("Fuel tank (US gal)", $tank, .tank, "e.g. 14.5")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Fuel type").font(.vtSmall).foregroundStyle(Phosphor.hi)
+                    Picker("Fuel type", selection: $fuelType) {
+                        Text("Not set").tag(Double?.none)
+                        ForEach(VehicleProfile.fuelTypes, id: \.name) { t in Text(t.name).tag(Double?.some(t.lbPerGallon)) }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Phosphor.hi)
+                }
                 Text("The fuel level (the car's over OBD-II, or typed on the Record screen) takes off the fuel that is not in the tank, about 6.1 lb a gallon. "
                      + "Weight matters most: the dyno's drag and rolling resistance from a coast are only as good as it is.")
                     .font(.vtCaption).foregroundStyle(Phosphor.mut)
@@ -133,6 +143,7 @@ struct VehicleProfileView: View {
         loss = show(p.drivetrainLossPercent); throttle = show(p.throttlePercent); rpmpm = show(p.rpmPerMPH)
         tireWidth = show(p.tireWidthMm); tireAspect = show(p.tireAspectPercent); wheel = show(p.wheelInches)
         gear = show(p.gearRatio); finalDrive = show(p.finalDrive)
+        fuelType = p.fuelLbPerGallon.flatMap { v in VehicleProfile.fuelTypes.first { abs($0.lbPerGallon - v) < 1e-6 }?.lbPerGallon }
         photo = CarPhotos.image(for: vehicle)
     }
 
@@ -141,7 +152,8 @@ struct VehicleProfileView: View {
                                             dragCoefficient: num(cd), frontalAreaM2: num(area), rollingResistance: num(crr),
                                             drivetrainLossPercent: num(loss), throttlePercent: num(throttle), rpmPerMPH: num(rpmpm),
                                             tireWidthMm: num(tireWidth), tireAspectPercent: num(tireAspect), wheelInches: num(wheel),
-                                            gearRatio: num(gear), finalDrive: num(finalDrive)).sanitized(), for: vehicle)
+                                            gearRatio: num(gear), finalDrive: num(finalDrive),
+                                            fuelLbPerGallon: fuelType).sanitized(), for: vehicle)
         if photoChanged {
             if let photo { CarPhotos.save(photo, for: vehicle) } else { CarPhotos.remove(for: vehicle) }
         }
