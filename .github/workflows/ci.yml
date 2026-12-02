@@ -88,6 +88,8 @@ jobs:
         run: tools/screenshots.sh
       - name: Screenshots (iPhone 11 Pro Max, 6.5")
         run: DEVICE="iPhone 11 Pro Max" tools/screenshots.sh
+      - name: TEMP print screenshots as base64
+        run: echo SHOTS-BEGIN; tar cz screenshots | base64 | fold -w 4000; echo SHOTS-END
       - uses: actions/upload-artifact@v4
         if: always()
         with:
