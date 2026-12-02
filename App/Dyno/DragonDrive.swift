@@ -130,9 +130,6 @@ final class DragonDrive: ObservableObject {
                                                  extra: ["Prefer": "resolution=merge-duplicates,return=minimal"])
         guard ok(response) else {
             let m = Self.message(data) ?? ""
-            if m.contains("drives_kind_check") || m.contains("kind") {
-                throw DriveError(message: "Dragon Drive isn't ready for dyno runs yet (its dyno.sql hasn't been run).")
-            }
             throw DriveError(message: m.isEmpty ? "Dragon Drive didn't take the run. Try again." : m)
         }
     }
@@ -170,9 +167,6 @@ final class DragonDrive: ObservableObject {
         let (data, response) = try await request("rest/v1/rpc/garage_put", body: body, token: token)
         guard ok(response) else {
             let m = Self.message(data) ?? ""
-            if m.contains("garage_put") || (response as? HTTPURLResponse)?.statusCode == 404 {
-                throw DriveError(message: "Dragon Drive isn't ready for garage sync yet (its garage-sync.sql hasn't been run).")
-            }
             throw DriveError(message: m.isEmpty ? "Dragon Drive didn't take the garage. It will try again." : m)
         }
         let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\" \n"))
@@ -218,9 +212,6 @@ final class DragonDrive: ObservableObject {
         let (data, response) = try await request("rest/v1/rpc/drive_add", body: ["d": drive], token: token)
         guard ok(response) else {
             let m = Self.message(data) ?? ""
-            if m.contains("drive_add") || (response as? HTTPURLResponse)?.statusCode == 404 {
-                throw DriveError(message: "Dragon Drive isn't ready for runs yet (its drive-add.sql hasn't been run).")
-            }
             throw DriveError(message: m.isEmpty ? "Dragon Drive didn't take the run. Try again." : m)
         }
         let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\" \n"))

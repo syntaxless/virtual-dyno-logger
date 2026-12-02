@@ -18,7 +18,8 @@ packages:
   # central with state restoration, RaceBox/NMEA GPS, GoPros, Siri and Live Activity helpers).
   TurboloserKit:
     url: https://github.com/syntaxless/turboloser-kit
-    branch: main
+    # Pinned to one kit commit so a kit change reaches this app only when this line is moved forward on purpose.
+    revision: 2d06f3c88f4865990b60a147bf10bafbde4c727e
 targets:
   DynoLogger:
     type: application

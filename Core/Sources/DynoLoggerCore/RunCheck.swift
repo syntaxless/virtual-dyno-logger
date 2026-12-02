@@ -2,7 +2,8 @@ import Foundation
 
 /// Finds the pulls and coasts in a run the way the Virtual Dyno does, so the app can say while you are still parked
 /// whether the run is usable, and guide the next step. The coast search is a port of the dyno's `findCoasts()`
-/// (virtual-dyno/index.html) with the same thresholds; if one changes, change the other.
+/// (virtual-dyno/index.html) with the same thresholds. RunCheckDynoTests and tools/check_runcheck.py check that the two
+/// still agree on one shared run; when the dyno changes, check_runcheck.py --update records its new answer.
 public enum RunCheck {
     public static let mph = 0.44704
 

@@ -57,6 +57,9 @@ jobs:
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - name: App output loads in the Virtual Dyno
         run: python tools/check_dyno.py virtual-dyno
+      - name: The dyno still finds the coasts and pulls RunCheck is tested against
+        # RunCheckDynoTests (Core tests) checks RunCheck against the same sample, tools/data/runcheck.sample.json.
+        run: python tools/check_runcheck.py virtual-dyno
   build:
     # The iOS app itself only builds on a Mac.
     runs-on: macos-15
