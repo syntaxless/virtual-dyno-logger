@@ -62,6 +62,17 @@ enum RunDrive {
             var peaks: [String: Any] = ["hp": d.hp, "hpAt": d.hpAt, "whp": d.wheelHP, "axis": d.axis, "pull": d.pull, "pulls": d.pulls]
             if let t = d.torque { peaks["tq"] = t }
             if let b = d.boost { peaks["boost"] = b }
+            // Every pull with its place on the route: t0 and t1 are seconds from the run's start (the drive's first point is
+            // the GPS start, so the time is the run's start plus t0).
+            if let all = m.pulls, !all.isEmpty {
+                peaks["each"] = all.map { p -> [String: Any] in
+                    var o: [String: Any] = ["pull": p.pull, "hp": p.hp, "hpAt": p.hpAt, "whp": p.wheelHP, "t0": p.start, "t1": p.end,
+                                            "at": m.start.timeIntervalSince1970 * 1000 + p.start * 1000]
+                    if let t = p.torque { o["tq"] = t }
+                    if let b = p.boost { o["boost"] = b }
+                    return o
+                }
+            }
             out["dyno"] = peaks
         }
         return out

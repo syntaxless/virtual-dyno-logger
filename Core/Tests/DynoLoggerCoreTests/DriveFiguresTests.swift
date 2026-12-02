@@ -38,3 +38,25 @@ final class DriveFiguresTests: XCTestCase {
         XCTAssertEqual(back.dragonDrive, "sent")
     }
 }
+
+final class PullResultTests: XCTestCase {
+    func testReadsEveryPullFromTheDynoMessage() throws {
+        let m: [String: Any] = ["type": "peaks", "pull": 2, "pulls": 2, "all": [
+            ["pull": 1, "lo": 3000, "hi": 6800, "t0": 12.4, "t1": 19.8, "hp": 380.2, "hpAt": 6500, "tq": 350.1, "tqAt": 4000, "whp": 300.5, "boost": NSNull()],
+            ["pull": 2, "lo": 3100, "hi": 6900, "t0": 83.0, "t1": 90.1, "hp": 390.4, "hpAt": 6600, "tq": NSNull(), "tqAt": NSNull(), "whp": 307.0, "boost": 24.1],
+            ["pull": 3, "hp": "x"],
+        ]]
+        let l = SessionSummary.PullResult.list(fromMessage: m)
+        XCTAssertEqual(l.count, 2)
+        XCTAssertEqual(l[0].short, "380 HP · 350 LB-FT")
+        XCTAssertNil(l[0].boost)
+        XCTAssertEqual(l[1].short, "390 HP")
+        XCTAssertEqual(l[1].boost, 24.1)
+        XCTAssertEqual(l[1].range(axis: "RPM"), "3,100-6,900 RPM, 1:23 into the run")
+        XCTAssertEqual(SessionSummary.PullResult.list(fromMessage: ["type": "peaks", "pulls": 0]), [])
+        var s = SessionSummary(vehicle: "", start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 1), engineRows: 1,
+                               trackPoints: 0, trackSource: nil, obdAdapter: nil, pedalSource: nil, goProRecorded: false)
+        s.pulls = l
+        XCTAssertEqual(try JSONDecoder().decode(SessionSummary.self, from: JSONEncoder().encode(s)).pulls, l)
+    }
+}
