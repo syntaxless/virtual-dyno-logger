@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.0
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: syntaxless/dragon-drive
           path: dragon-drive
@@ -39,15 +39,15 @@ jobs:
   dyno-format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: syntaxless/virtual-dyno
           path: virtual-dyno
           fetch-depth: 0
       - name: Bundled dyno and colors match the dyno
         run: python tools/check_drift.py virtual-dyno
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: syntaxless/dragon-drive
           path: dragon-drive
@@ -67,7 +67,7 @@ jobs:
     # A real build failure fails the run.
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Generate Xcode project
         run: brew install xcodegen && xcodegen
       - name: Build app (simulator, unsigned)
@@ -80,11 +80,11 @@ jobs:
     runs-on: macos-15
     if: github.event_name == 'workflow_dispatch' && inputs.screenshots
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: brew install xcodegen
       - name: Screenshots (iPhone 16 Pro Max)
         run: tools/screenshots.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
