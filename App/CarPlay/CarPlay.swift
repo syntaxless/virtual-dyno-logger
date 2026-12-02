@@ -8,7 +8,7 @@ import UIKit
 // developer account on 2026-11-21 for Dragon Drive). One list, like Dragon Drive's:
 //   Run:   Start run, or End run with its time and what is recording (End asks to confirm)
 //   GoPro: Pause filming / Resume filming during a run that records with the GoPros (they stay connected)
-//   Last run: the newest run's car and dyno peaks
+//   Last run: the newest run's car and dyno peaks, its distance and the timed runs found in it (0-60, 1/4 mile, 60-130)
 // Start runs the same code as Siri's "Start dyno" (RunIntents.swift): it waits a few seconds for the remembered devices.
 // Apple's rules for this category: system templates only (no chart on the car screen), at most two templates deep, and
 // values on screen refreshed at most every 10 seconds, so the run's time moves in 10-second steps.
@@ -63,7 +63,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let run: CPListItem
         if rec.isRecording {
             let secs = Int(Date().timeIntervalSince(rec.startedAt ?? Date()) / 10) * 10
-            run = CPListItem(text: "End run", detailText: String(format: "%d:%02d", secs / 60, secs % 60) + " · " + sources())
+            let miles = rec.distanceSoFar / 1609.344
+            run = CPListItem(text: "End run", detailText: String(format: "%d:%02d", secs / 60, secs % 60)
+                                 + (miles >= 0.05 ? String(format: " · %.1f mi", miles) : "") + " · " + sources())
             run.handler = { [weak self] _, done in
                 MainActor.assumeIsolated { self?.confirmEnd() }
                 done()
@@ -93,9 +95,19 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
 
         if let last = app.sessions.sessions.first, let m = last.summary {
+            // The drive's numbers too: distance and the timed runs found in it (the same as Dragon Drive's).
+            let drive = m.drive.flatMap { d -> String? in
+                guard d.distance >= 16 else { return nil }
+                // Two timed runs at most: a longer line is cut off on the car screen.
+                var s = d.distanceText
+                if let t = d.zeroTo60 { s += String(format: " · 0-60 %.1f s", t) }
+                if let t = d.quarter { s += String(format: " · 1/4 mi %.1f s", t) } else if let t = d.sixtyTo130 { s += String(format: " · 60-130 %.1f s", t) }
+                return s
+            }
             let item = CPListItem(text: (m.vehicle.isEmpty ? "Run" : m.vehicle) + (m.dyno.map { ": " + $0.short } ?? ""),
                                   detailText: m.start.formatted(date: .abbreviated, time: .shortened)
-                                      + (m.dyno == nil ? " · open it in the Dyno tab on the phone" : ""))
+                                      + (drive.map { " · " + $0 } ?? "")
+                                      + (m.dyno == nil && drive == nil ? " · open it in the Dyno tab on the phone" : ""))
             out.append(CPListSection(items: [item], header: "Last run", sectionIndexTitle: nil))
         }
         return out

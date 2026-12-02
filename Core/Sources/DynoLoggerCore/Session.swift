@@ -43,6 +43,52 @@ public struct SessionSummary: Codable, Equatable, Sendable {
     /// The fuel in the tank for this run as typed on the Record screen: an octane (91, 93) or blend (E30, E85). A label to tell
     /// runs apart; the dyno uses an E blend for the fuel's weight and shows the label in the chart's conditions line.
     public var fuelGrade: String?
+    /// Distance, speed and the timed runs Dragon Drive finds in a drive (0-60, 60-130, 1/8 and 1/4 mile), worked out from
+    /// the GPS track with TurboloserKit's DriveStats, the same code as Dragon Drive's. Nil until worked out (runs saved
+    /// before 1.2 build 9 get it the first time the Runs list loads them).
+    public var drive: DriveFigures?
+    /// Whether the owner added this run to Dragon Drive as a drive (its route on the Routes map): "sent", or "deleted"
+    /// once Dragon Drive says it was deleted there (it is never sent again). Nil: never sent.
+    public var dragonDrive: String?
+
+    /// A run's drive numbers, in SI units (metres, seconds, m/s), as Dragon Drive's stats give them. A timed run that did
+    /// not happen in the run is nil.
+    public struct DriveFigures: Codable, Equatable, Sendable {
+        public var distance: Double
+        public var moving: Double
+        public var topSpeed: Double
+        public var zeroTo60: Double?
+        public var sixtyTo130: Double?
+        public var eighth: Double?
+        public var quarter: Double?
+        /// Speed at the 1/4 mile line, m/s.
+        public var quarterTrap: Double?
+        public init(distance: Double, moving: Double, topSpeed: Double, zeroTo60: Double? = nil, sixtyTo130: Double? = nil,
+                    eighth: Double? = nil, quarter: Double? = nil, quarterTrap: Double? = nil) {
+            self.distance = distance
+            self.moving = moving
+            self.topSpeed = topSpeed
+            self.zeroTo60 = zeroTo60
+            self.sixtyTo130 = sixtyTo130
+            self.eighth = eighth
+            self.quarter = quarter
+            self.quarterTrap = quarterTrap
+        }
+
+        /// "2.4 mi"
+        public var distanceText: String { String(format: "%.1f mi", distance / 1609.344) }
+
+        /// The timed runs it has, for one line: "0-60 4.3 s · 1/4 mi 11.7 s @ 142 MPH · 60-130 6.1 s".
+        public var runsText: String {
+            var parts: [String] = []
+            if let t = zeroTo60 { parts.append(String(format: "0-60 %.1f s", t)) }
+            if let t = quarter {
+                parts.append(String(format: "1/4 mi %.1f s", t) + (quarterTrap.map { String(format: " @ %.0f MPH", $0 / 0.44704) } ?? ""))
+            } else if let t = eighth { parts.append(String(format: "1/8 mi %.1f s", t)) }
+            if let t = sixtyTo130 { parts.append(String(format: "60-130 %.1f s", t)) }
+            return parts.joined(separator: " · ")
+        }
+    }
 
     /// The peaks of the pull the dyno showed. `axis` is "RPM", or "MPH" for a GPS-only run.
     public struct DynoPeaks: Codable, Equatable, Sendable {
@@ -126,6 +172,8 @@ public struct SessionSummary: Codable, Equatable, Sendable {
         dynoCoast = try c.decodeIfPresent(String.self, forKey: .dynoCoast)
         fuelPercent = try c.decodeIfPresent(Double.self, forKey: .fuelPercent)
         fuelGrade = try c.decodeIfPresent(String.self, forKey: .fuelGrade)
+        drive = try c.decodeIfPresent(DriveFigures.self, forKey: .drive)
+        dragonDrive = try c.decodeIfPresent(String.self, forKey: .dragonDrive)
     }
 }
 
@@ -164,6 +212,16 @@ public enum SessionFiles {
         enc.dateEncodingStrategy = .iso8601
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         try enc.encode(summary).write(to: dir.appendingPathComponent("session.json"))
+    }
+
+    /// Reads the run's session.json, lets `change` edit it, and writes it back (only when something changed).
+    public static func updateSummary(in dir: URL, _ change: (inout SessionSummary) -> Void) throws {
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .iso8601
+        let old = try dec.decode(SessionSummary.self, from: Data(contentsOf: dir.appendingPathComponent("session.json")))
+        var new = old
+        change(&new)
+        if new != old { try writeSummary(new, to: dir) }
     }
 
     /// Attaches an Accessport log to a saved run. The run's own OBD-II log moves to `sources/<name>_obd.csv` and the

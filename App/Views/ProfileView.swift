@@ -182,6 +182,9 @@ struct HandsFreePanel: View {
 /// itself has no feed or followers.
 struct DragonDrivePanel: View {
     @ObservedObject private var dd = DragonDrive.shared
+    @ObservedObject private var store = AppServices.shared.sessions
+    @ObservedObject private var toDD = RunDriveSync.shared
+    @State private var confirmAddAll = false
     @ObservedObject private var syncer = GarageSyncer.shared
     @AppStorage(GarageSyncer.enabledKey) private var syncGarage = true
     @State private var email = ""
@@ -213,6 +216,24 @@ struct DragonDrivePanel: View {
                 Text(s.handle == nil ? "To post a run's chart to the Dragon Drive feed, pick a @handle in Dragon Drive first."
                                      : "Post to Dragon Drive in the Dyno tab puts the shown chart in your Dragon Drive feed.")
                     .foregroundStyle(Phosphor.mut)
+                // Runs recorded before signing in, or never sent: added only when the owner taps this, private in Dragon Drive.
+                let unsent = RunDriveSync.unsent(store.sessions)
+                if !unsent.isEmpty {
+                    Button(toDD.busy ? "Adding..." : "Add \(unsent.count) run\(unsent.count == 1 ? "" : "s") to Dragon Drive") { confirmAddAll = true }
+                        .buttonStyle(BracketButtonStyle())
+                        .disabled(toDD.busy)
+                        .confirmationDialog("Add \(unsent.count) run\(unsent.count == 1 ? "" : "s") to Dragon Drive?", isPresented: $confirmAddAll,
+                                            titleVisibility: .visible) {
+                            Button("Add as private drives") { Task { await toDD.add(unsent) } }
+                        } message: {
+                            Text("Each run's GPS route and its distance, speed and timed runs go to your Dragon Drive drives, "
+                                 + "so they show on its Routes map. They stay private until you share one there. Engine logs stay on this iPhone.")
+                        }
+                    Text("Every run with GPS on this iPhone can show as a drive in Dragon Drive, including runs from before you signed in. "
+                         + "Or add them one at a time from Runs.")
+                        .font(.vtCaption).foregroundStyle(Phosphor.mut)
+                }
+                if let st = toDD.status { PromptLine(text: st, color: toDD.failed ? Phosphor.err : Phosphor.amber) }
                 Button("Sign out") { dd.signOut(); syncer.signedOut(); sent = false; code = ""; password = ""; message = nil }
                     .buttonStyle(BracketButtonStyle())
             } else {
@@ -266,6 +287,8 @@ struct DragonDrivePanel: View {
                 PromptLine(text: message, color: failed ? Phosphor.err : Phosphor.fg)
             }
         }
+        // Dragon Drive saves a whole account at once, so a run added while another device synced can be lost: send it again.
+        .task(id: dd.signedIn) { await toDD.recheck() }
     }
 
     private func send() {
