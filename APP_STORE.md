@@ -131,8 +131,6 @@ Paste into App Review Information > Notes, and type the Dragon Drive demo accoun
 > Demo account: (email) / (password)
 >
 > Background modes: "location" keeps the GPS track recording when the screen locks during a run (the blue location indicator shows), and "bluetooth-central" keeps the OBD-II and GPS connections streaming. Recording only happens between Start Run and Stop Run. CarPlay (Driving Task) offers Start run and the last run's result. Siri: "Start Dyno logging" / "Stop Dyno logging".
->
-> A video of the app working with an OBD-II adapter is attached.
 
 Reviewers often ask for a video of the app working with real hardware when Bluetooth accessories are needed. A short
 screen recording of a real run with the adapter connected (from Control Center > Screen Recording) avoids a round trip.
