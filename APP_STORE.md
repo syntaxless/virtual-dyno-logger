@@ -120,15 +120,13 @@ ever sold or carries ads, take an Open-Meteo API subscription or move the lookup
 
 ## Notes for App Review
 
-Paste into App Review Information > Notes, and type the Dragon Drive demo account (the one with a password) in place of the placeholder. Also put it in the Sign-In Information fields.
+Paste into App Review Information > Notes, and put the Dragon Drive demo account (the one with a password) in the Sign-In Information fields.
 
 > This app records data from Bluetooth car accessories (an ELM327 OBD-II adapter, a RaceBox GPS, GoPro cameras) during a driving run, saves it as CSV and GPX files, and works out horsepower and torque with a bundled copy of the web tool at https://dyno.turboloser.co (the Dyno tab, which works offline).
 >
 > No sign-in is needed for any recording or dyno feature. Without the hardware, the Record screen uses the iPhone's own GPS, and a run can be recorded and saved with GPS only.
 >
-> Optional sign-in: the account is a Dragon Drive account (our separate app and website, same developer). It is used only to sync the car garage, post a dyno chart to the user's Dragon Drive feed, and add a run to Dragon Drive as a private drive. The logger has no feed, comments or other community features of its own; reporting, blocking, moderation and account deletion (Dragon Drive, You tab, Account, Delete account) are handled in Dragon Drive. To sign in for review: Profile tab, Dragon Drive, "Use a password instead", then the demo account below.
->
-> Demo account: (email) / (password)
+> Optional sign-in: the account is a Dragon Drive account (our separate app and website, same developer). It is used only to sync the car garage, post a dyno chart to the user's Dragon Drive feed, and add a run to Dragon Drive as a private drive. The logger has no feed, comments or other community features of its own; reporting, blocking, moderation and account deletion (Dragon Drive, You tab, Account, Delete account) are handled in Dragon Drive. To sign in for review: Profile tab, Dragon Drive, "Use a password instead", then the demo account in Sign-In Information.
 >
 > Background modes: "location" keeps the GPS track recording when the screen locks during a run (the blue location indicator shows), and "bluetooth-central" keeps the OBD-II and GPS connections streaming. Recording only happens between Start Run and Stop Run. CarPlay (Driving Task) offers Start run and the last run's result. Siri: "Start Dyno logging" / "Stop Dyno logging".
 
@@ -137,21 +135,23 @@ screen recording of a real run with the adapter connected (from Control Center >
 
 ## Screenshots
 
-App Store Connect needs one set at 6.9" (1320x2868, iPhone 16 Pro Max); it scales those for smaller iPhones. On a Mac:
+The app is iPhone only, so App Store Connect needs one set at 6.9" (1320x2868, iPhone 16 Pro Max) and scales it for
+smaller iPhones; a 6.5" set (1242x2688, iPhone 11 Pro Max) is optional. On a Mac:
 
 ```
 tools/screenshots.sh
+DEVICE="iPhone 11 Pro Max" tools/screenshots.sh
 ```
 
-It writes `screenshots/iPhone_16_Pro_Max/` with the app in screenshot mode (made-up devices and a simulated pull, since
-the Simulator has no Bluetooth), a 9:41 status bar and full battery. CI runs the same script and keeps the images as the
-`screenshots` artifact of each run. Suggested order for the listing:
+It writes `screenshots/<device>/` with the app in screenshot mode (made-up devices and a simulated pull, since the
+Simulator has no Bluetooth, and three made-up runs worked out by the bundled dyno), a 9:41 status bar and full battery.
+CI takes both sets when run by hand (Actions, CI, Run workflow, tick screenshots) and keeps them as the `screenshots`
+artifact. Suggested order for the listing:
 
 1. `1_record_live`: recording mid-pull, big RPM, MPH and boost numbers. The strongest one; use it first.
-2. `2_runs`: the saved runs.
-3. `3_devices`: OBD-II adapter, RaceBox and GoPro connected.
-4. `4_record_idle`: the record screen before a run.
-5. `5_profile`: optional (the garage, settings and About).
-
-A run's detail screen (files and Share buttons) is a good sixth: run the app with `-demo`, open a run and press
-Cmd+S in the Simulator.
+2. `2_dyno`: the Dyno tab's power and torque chart for a run.
+3. `3_result`: the Dyno Result card after a run, with each pull's numbers.
+4. `4_runs`: the saved runs with their peaks.
+5. `5_devices`: OBD-II adapter, RaceBox and GoPro connected.
+6. `6_record_idle`: the record screen before a run.
+7. `7_profile`: optional (the garage, settings and About).
