@@ -129,8 +129,6 @@ Paste into App Review Information > Notes, and put the Dragon Drive demo account
 > Optional sign-in: the account is a Dragon Drive account (our separate app and website, same developer). It is used only to sync the car garage, post a dyno chart to the user's Dragon Drive feed, and add a run to Dragon Drive as a private drive. The logger has no feed, comments or other community features of its own; reporting, blocking, moderation and account deletion (Dragon Drive, You tab, Account, Delete account) are handled in Dragon Drive. To sign in for review: Profile tab, Dragon Drive, "Use a password instead", then the demo account in Sign-In Information.
 >
 > Background modes: "location" keeps the GPS track recording when the screen locks during a run (the blue location indicator shows), and "bluetooth-central" keeps the OBD-II and GPS connections streaming. Recording only happens between Start Run and Stop Run. CarPlay (Driving Task) offers Start run and the last run's result. Siri: "Start Dyno logging" / "Stop Dyno logging".
->
-> A video of the app working with an OBD-II adapter is attached.
 
 Reviewers often ask for a video of the app working with real hardware when Bluetooth accessories are needed. A short
 screen recording of a real run with the adapter connected (from Control Center > Screen Recording) avoids a round trip.
