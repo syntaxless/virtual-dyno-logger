@@ -4,7 +4,7 @@ import Foundation
 /// came from. The page sends the whole list to the app after every change (its `fields` message), so the app can say
 /// what was measured and what is still a default.
 public struct DynoField: Codable, Equatable, Sendable, Identifiable {
-    /// The page's field id: curb, load, cd, area, crr, loss, temp, da, humid, ped, wind, wdir, head, grade, rpmpm.
+    /// The page's field id: curb, load, cd, area, crr, loss, temp, da, humid, ped, wind, wdir, head, grade (shown as slope), rpmpm.
     public var id: String
     /// The page's label, such as "Curb Weight (lbs)".
     public var label: String

@@ -14,7 +14,7 @@ public struct TrackPoint: Codable, Equatable, Sendable {
     public var satellites: Int?
     public var hdop: Double?
     /// The iPhone's barometric altitude change since the run started (CMAltimeter), metres. GPS elevation wanders by
-    /// metres; this moves in steps of about 10 cm, so it gives a much cleaner road grade over a pull or a coast.
+    /// metres; this moves in steps of about 10 cm, so it gives a much cleaner road slope over a pull or a coast.
     public var relativeAltitude: Double?
     /// The iPhone's barometer, hPa.
     public var pressure: Double?
@@ -39,10 +39,10 @@ public struct TrackPoint: Codable, Equatable, Sendable {
 /// does video-overlay (`parseGpx`). GPX 1.0 rather than 1.1 because 1.0 allows `<speed>` (m/s) and `<course>` inside a
 /// `<trkpt>`, and both readers look for a plain `<speed>` tag: the dyno uses that GPS speed directly when the track is
 /// 5 Hz or faster, and works speed out from positions otherwise. Each point needs a time; the dyno also uses `<ele>`
-/// for road grade and density altitude, and lat/lon for heading and the weather lookup.
+/// for road slope and density altitude, and lat/lon for heading and the weather lookup.
 ///
 /// The iPhone's barometer goes in two extra elements in the app's own namespace, which GPX 1.0 allows anywhere and
-/// other readers skip: `<dl:relalt>` (metres since the run started, for road grade) and `<dl:pressure>` (hPa).
+/// other readers skip: `<dl:relalt>` (metres since the run started, for road slope) and `<dl:pressure>` (hPa).
 public enum GPX {
     public static let namespace = "https://dynologger.turboloser.co/gpx/1"
 

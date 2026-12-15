@@ -9,6 +9,7 @@ enum DeviceKind: String, CaseIterable, Codable {
     case nmeaGPS = "GPS receiver"
     case goPro = "GoPro"
     case dragy = "Dragy"
+    case obdeleven = "OBDeleven"
     case other = "Other"
 }
 
@@ -78,7 +79,7 @@ final class BLEManager: NSObject, ObservableObject, BluetoothCentralClient {
                 store.remember(.init(id: id, role: GPSLink.role, name: kind == .raceBox ? "RaceBox" : "GPS receiver",
                                      extra: ["kind": kind == .raceBox ? "raceBox" : "nmea"]), single: true)
             case .goPro: store.remember(.init(id: id, role: GoProFleet.role, name: "GoPro"), single: false)
-            case .dragy: break
+            case .dragy, .obdeleven: break
             }
         }
         d.removeObject(forKey: "rememberedDevices")
@@ -110,7 +111,7 @@ final class BLEManager: NSObject, ObservableObject, BluetoothCentralClient {
             gps.use(device.peripheral, name: device.name, kind: kind == .raceBox ? .raceBox : .nmea)
         case .goPro:
             goPro.pair(device.peripheral, name: device.name)
-        case .dragy:
+        case .dragy, .obdeleven:
             break
         }
         objectWillChange.send()
@@ -161,6 +162,7 @@ final class BLEManager: NSObject, ObservableObject, BluetoothCentralClient {
         let s = Set(services.map { $0.uuidString.uppercased() })
         if n.hasPrefix("racebox") { return .raceBox }
         if n.contains("dragy") { return .dragy }
+        if n.hasPrefix("obdeleven") { return .obdeleven }   // before the "obd" match below: it is not an ELM327
         if s.contains(GoProBLE.service) || n.hasPrefix("gopro") { return .goPro }
         if !s.isDisjoint(with: OBDLink.knownServices) { return .obd }
         if ["obd", "elm", "vgate", "vlink", "v-link", "vlinker", "veepeak", "obdlink", "konnwei", "carista"]

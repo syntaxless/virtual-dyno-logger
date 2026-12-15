@@ -7,8 +7,8 @@ options:
 settings:
   base:
     # One version for the app and its widget extension (App Store Connect warns when they differ).
-    MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "7"
+    MARKETING_VERSION: "1.2.1"
+    CURRENT_PROJECT_VERSION: "12"
     DEVELOPMENT_TEAM: 2UC3PX4SQS
     CODE_SIGN_STYLE: Automatic
 packages:
@@ -70,7 +70,7 @@ targets:
           record engine data, a GPS track and video during a run.
         NSLocationWhenInUseUsageDescription: >-
           Dyno Logger records your location and speed during a run, including while the screen is locked, and saves
-          them in the run's GPX file so the Virtual Dyno can work out heading, road grade and weather. To fetch the
+          them in the run's GPX file so the Virtual Dyno can work out heading, road slope and weather. To fetch the
           weather for a run it sends your location, rounded to about 1 km, to Open-Meteo. The track stays on your
           iPhone unless you share it.
         NSLocationAlwaysAndWhenInUseUsageDescription: >-
@@ -78,7 +78,7 @@ targets:
           iOS lets an app start its GPS from the background only with Always. Dyno Logger still uses your location only
           while a run records.
         NSMotionUsageDescription: >-
-          Dyno Logger reads the iPhone's barometer during a run for air pressure and road grade, which the Virtual
+          Dyno Logger reads the iPhone's barometer during a run for air pressure and road slope, which the Virtual
           Dyno uses to correct power for the air and the hill.
         # The run on the lock screen and in the Dynamic Island (App/Shared/RunActivity.swift, RunWidget/).
         NSSupportsLiveActivities: true

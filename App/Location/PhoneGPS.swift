@@ -4,7 +4,7 @@ import Foundation
 import TurboloserKit
 import UIKit
 
-/// The iPhone's own GPS. It is about 1 Hz, which is enough for the dyno's heading, road grade, altitude and weather
+/// The iPhone's own GPS. It is about 1 Hz, which is enough for the dyno's heading, road slope, altitude and weather
 /// lookup, and is the track that gets saved when no external GPS is connected.
 ///
 /// The location setup is TurboloserKit's RunLocation, the same as Dragon Drive's: on at launch so the fix is warm for

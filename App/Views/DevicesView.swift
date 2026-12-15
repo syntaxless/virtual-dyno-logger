@@ -118,7 +118,7 @@ struct DevicesView: View {
             }
             Spacer()
             switch d.kind {
-            case .dragy:
+            case .dragy, .obdeleven:
                 Text("Not supported").font(.vtSmall).foregroundStyle(Phosphor.dim)
             case .other:
                 Menu {
@@ -143,6 +143,9 @@ struct DevicesView: View {
         case .dragy:
             return "Dragy's Bluetooth protocol is not public, so this app cannot read it. Export the run from the Dragy app "
                 + "and load that CSV into the Virtual Dyno's GPS box."
+        case .obdeleven:
+            return "OBDeleven uses its own Bluetooth protocol, not the standard OBD-II (ELM327) one, so this app cannot read it. "
+                + "Use a generic Bluetooth LE ELM327 adapter instead, such as the VEEPEAK OBDCheck BLE."
         case .goPro:
             return "The first time, put the camera in pairing mode: Preferences > Wireless Connections > Connect Device > GoPro Quik."
         case .other:

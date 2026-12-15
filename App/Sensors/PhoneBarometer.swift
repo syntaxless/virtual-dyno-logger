@@ -2,7 +2,7 @@ import CoreMotion
 import Foundation
 
 /// The iPhone's barometer (CMAltimeter). It gives air pressure for the dyno's density altitude when the car does not
-/// report baro, and a relative altitude in steps of about 10 cm, which is a much cleaner road grade than GPS elevation.
+/// report baro, and a relative altitude in steps of about 10 cm, which is a much cleaner road slope than GPS elevation.
 /// It reads cabin pressure, which with the windows up is within a few hundredths of a psi of the air outside; an open
 /// window at speed can pull it down, which is why the car's own sensor wins when there is one.
 @MainActor
