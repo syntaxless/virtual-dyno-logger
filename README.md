@@ -9,7 +9,7 @@ the [Virtual Dyno](https://dyno.turboloser.co) reads.
 | RaceBox Mini / Mini S / Micro | CoreBluetooth, Nordic UART, RaceBox binary messages | 25 Hz GPS: position, speed, heading, altitude |
 | Any BLE GPS that sends NMEA over Nordic UART | CoreBluetooth | GPS at the receiver's rate |
 | The iPhone's own GPS | CoreLocation | about 1 Hz GPS (used when no external GPS is connected) |
-| The iPhone's barometer | CoreMotion (CMAltimeter) | air pressure, and altitude change in steps of about 10 cm for road grade |
+| The iPhone's barometer | CoreMotion (CMAltimeter) | air pressure, and altitude change in steps of about 10 cm for road slope |
 | Open-Meteo weather | HTTPS, at the start and end of a run (a switch on the Record screen) | humidity, wind, air temperature and sea-level pressure where the phone is |
 | GoPro HERO9 or later (several) | Open GoPro BLE | every paired camera starts and stops video with the run, locked too, and starts again after a drop; sets the camera clock to the phone's so the video lines up with the logs |
 
@@ -66,7 +66,7 @@ against the GPS track when there is no OBD-II log. The run's own OBD-II log is k
 
 The `.gpx` is GPX 1.0 so each point can carry `<speed>` (m/s), which both the dyno and video-overlay read. Each point
 also carries the phone's barometer in the app's own namespace (`xmlns:dl="https://dynologger.turboloser.co/gpx/1"`):
-`<dl:relalt>` is the altitude change since the run started in metres, for road grade, and `<dl:pressure>` is in hPa.
+`<dl:relalt>` is the altitude change since the run started in metres, for road slope, and `<dl:pressure>` is in hPa.
 Other GPX readers skip them.
 
 ## Recording a pull

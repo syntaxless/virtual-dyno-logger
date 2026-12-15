@@ -234,7 +234,7 @@ struct RecordView: View {
             ("Air temp", obdOn ? "car sensor, else weather" : wxOn ? "weather" : nil),
             ("Pressure", obdOn ? "car baro, else iPhone" : baroOn ? "iPhone barometer" : wxOn ? "weather" : nil),
             ("Humidity, wind", wxOn ? "weather" : gpsOn ? "dyno's lookup" : nil),
-            ("Heading, grade", gpsOn ? (baroOn ? "GPS + barometer" : "GPS") : nil),
+            ("Heading, slope", gpsOn ? (baroOn ? "GPS + barometer" : "GPS") : nil),
             ("Weight", prof?.curbWeightLb != nil ? (obdOn ? "profile + fuel level" : "profile") : nil),
             ("Rolling resistance", guideCoasts ? "coasts" : nil),
             ("Drag", guideCoasts ? "two-way coasts" : prof?.dragCoefficient != nil ? "profile" : nil),
